@@ -16,13 +16,26 @@ mount_effect_lib() {
   local work_dir="$MODDIR/work_mount$target_dir"
 
   [ -d "$target_dir" ] || return 0
-  [ -f "$source_dir/libv4a_re.so" ] || return 0
-  [ -f "$target_dir/libv4a_re.so" ] && return 0
+
+  # Bundled effect libraries (libv4a_re.so for legacy, libv4a_aidl.so for AIDL).
+  local needed=0 lib name
+  for lib in "$source_dir"/libv4a_*.so; do
+    [ -f "$lib" ] || continue
+    name=${lib##*/}
+    [ -f "$target_dir/$name" ] && continue
+    needed=$((needed + 1))
+  done
+  [ "$needed" -eq 0 ] && return 0
 
   [ -d "$work_dir" ] && rm -rf "$work_dir"
   mkdir -p "$work_dir"
   cp -af "$target_dir"/* "$work_dir/" 2>/dev/null
-  cp -f "$source_dir/libv4a_re.so" "$work_dir/libv4a_re.so"
+  for lib in "$source_dir"/libv4a_*.so; do
+    [ -f "$lib" ] || continue
+    name=${lib##*/}
+    [ -f "$target_dir/$name" ] && continue
+    cp -f "$lib" "$work_dir/$name"
+  done
   chcon -R --reference="$target_dir" "$work_dir" 2>/dev/null
   ns_mount "$work_dir" "$target_dir"
 }

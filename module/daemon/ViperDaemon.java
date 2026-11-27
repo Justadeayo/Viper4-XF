@@ -1,4 +1,6 @@
 import android.media.audiofx.AudioEffect;
+import android.os.IBinder;
+import android.os.Parcel;
 import java.io.BufferedReader;
 import java.io.FileReader;
 import java.io.IOException;
@@ -37,6 +39,13 @@ import java.util.regex.Pattern;
 public final class ViperDaemon {
     private static final UUID EFFECT_TYPE = UUID.fromString("ec7178ec-e5e1-4432-a3f4-4657e6795210");
     private static final UUID EFFECT_UUID = UUID.fromString("90380da3-8536-4744-a6a3-5731970e640f");
+    // AIDL devices (Android 15+) use the AIDL effect type, and parameters go through the
+    // "viper.control" binder service that the bundled AIDL library registers.
+    private static final UUID AIDL_EFFECT_TYPE = UUID.fromString("7261676f-6d75-7369-6364-28e2fd3ac39e");
+    private static final String AIDL_FACTORY = "android.hardware.audio.effect.IFactory/default";
+    private static final String CONTROL_SERVICE = "viper.control";
+    private static final String CONTROL_DESCRIPTOR = "viper.fx.IViperControl";
+    private static final int TRANSACTION_DISPATCH_PARAM = IBinder.FIRST_CALL_TRANSACTION;
     private static final long POLL_MS = 2000L;
     // A session gets the effect on the first poll that sees it. It is released only after
     // DETACH_POLLS polls with no sign of it, so brief gaps do not tear the effect down.
@@ -176,6 +185,57 @@ public final class ViperDaemon {
         return AudioEffect.class.getMethod("setParameter", byte[].class, byte[].class);
     }
 
+    // True when the device exposes the AIDL audio effect factory.
+    private static boolean isAidlDevice() {
+        return serviceBinder(AIDL_FACTORY) != null;
+    }
+
+    private static IBinder serviceBinder(String name) {
+        try {
+            Method get = Class.forName("android.os.ServiceManager").getMethod("getService", String.class);
+            return (IBinder) get.invoke(null, name);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    // Same binder call the app makes: IViperControl.dispatchParam(int, byte[]).
+    private static void dispatchBinder(IBinder control, int param, byte[] value) throws Exception {
+        Method obtain = Class.forName("android.os.Parcel").getMethod("obtain");
+        Parcel data = (Parcel) obtain.invoke(null);
+        Parcel reply = (Parcel) obtain.invoke(null);
+        try {
+            data.writeInterfaceToken(CONTROL_DESCRIPTOR);
+            data.writeInt(param);
+            data.writeByteArray(value);
+            control.transact(TRANSACTION_DISPATCH_PARAM, data, reply, 0);
+            reply.readException();
+        } finally {
+            data.recycle();
+            reply.recycle();
+        }
+    }
+
+    // On AIDL devices the library holds the parameters for all sessions, so they are
+    // pushed once through the control service rather than per effect.
+    private static void pushAidl(List<Param> params) {
+        IBinder control = serviceBinder(CONTROL_SERVICE);
+        if (control == null) {
+            System.out.println("viperd: " + CONTROL_SERVICE + " not registered yet");
+            return;
+        }
+        int ok = 0;
+        for (Param p : params) {
+            try {
+                dispatchBinder(control, p.id, payload(p));
+                ok++;
+            } catch (Exception e) {
+                System.out.println("viperd: dispatch 0x" + Integer.toHexString(p.id) + " failed: " + e);
+            }
+        }
+        System.out.println("viperd: dispatched " + ok + " of " + params.size() + " params (AIDL)");
+    }
+
     private static int setParameter(Method m, AudioEffect fx, byte[] param, byte[] value) throws Exception {
         return (Integer) m.invoke(fx, param, value);
     }
@@ -224,6 +284,9 @@ public final class ViperDaemon {
         String lastParamsText = null;
         Method setParam = findSetParameter();
         List<Param> params = new ArrayList<>();
+        boolean aidl = isAidlDevice();
+        UUID effectType = aidl ? AIDL_EFFECT_TYPE : EFFECT_TYPE;
+        System.out.println("viperd: mode " + (aidl ? "AIDL" : "legacy"));
 
         while (true) {
             try {
@@ -263,9 +326,10 @@ public final class ViperDaemon {
                         int seen = seenPolls.merge(sid, 1, Integer::sum);
                         if (seen < ATTACH_POLLS) continue;
                         try {
-                            AudioEffect fx = ctor.newInstance(EFFECT_TYPE, EFFECT_UUID, 0, sid);
+                            AudioEffect fx = ctor.newInstance(effectType, EFFECT_UUID, 0, sid);
                             fx.setEnabled(true);
-                            pushAll(setParam, fx, params);
+                            if (aidl) pushAidl(params);
+                            else pushAll(setParam, fx, params);
                             open.put(sid, fx);
                             seenPolls.remove(sid);
                             System.out.println("viperd: session " + sid + " opened");
@@ -281,7 +345,11 @@ public final class ViperDaemon {
                 if (!text.equals(lastParamsText)) {
                     lastParamsText = text;
                     params = parseParams(text);
-                    for (AudioEffect fx : open.values()) pushAll(setParam, fx, params);
+                    if (aidl) {
+                        pushAidl(params);
+                    } else {
+                        for (AudioEffect fx : open.values()) pushAll(setParam, fx, params);
+                    }
                 }
 
                 for (AudioEffect fx : open.values()) {

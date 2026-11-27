@@ -152,3 +152,4 @@ build/
 module/viperd.dex
 
 *.patch
+!module/common/aidl/*.so
