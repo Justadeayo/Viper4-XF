@@ -313,12 +313,13 @@ input[type="range"]::-moz-range-thumb {
 .switch__track::after {
   content: "";
   position: absolute;
-  top: 6px;
-  left: 6px;
-  width: 16px;
-  height: 16px;
+  top: 2px;
+  left: 2px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
   background: var(--outline);
+  transition: transform 0.2s;
 }
 
 .switch input:checked + .switch__track {
@@ -327,10 +328,7 @@ input[type="range"]::-moz-range-thumb {
 }
 
 .switch input:checked + .switch__track::after {
-  left: 26px;
-  width: 24px;
-  height: 24px;
-  top: 2px;
+  transform: translateX(20px);
   background: var(--on-primary);
 }
 
@@ -545,8 +543,8 @@ input[type="range"]::-moz-range-thumb {
 }
 
 .power-btn {
-  width: 48px;
-  height: 48px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   border-radius: 50%;
   border: 2px solid var(--outline);

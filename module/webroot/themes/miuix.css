@@ -95,8 +95,8 @@ body {
 .status-chip.is-warn .status-chip__dot { background: #ff9f0a; }
 
 .power-btn {
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   display: grid;
   place-items: center;
@@ -249,8 +249,8 @@ input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-of
 .switch {
   position: relative;
   display: inline-block;
-  width: 46px;
-  height: 27px;
+  width: 52px;
+  height: 32px;
   cursor: pointer;
 }
 
@@ -270,6 +270,8 @@ input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-of
   inset: 0;
   border-radius: 999px;
   background: var(--track);
+  border: 2px solid transparent;
+  box-sizing: border-box;
   transition: background 0.2s;
 }
 
@@ -278,8 +280,8 @@ input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-of
   position: absolute;
   top: 2px;
   left: 2px;
-  width: 23px;
-  height: 23px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
   background: #fff;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
@@ -287,7 +289,7 @@ input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-of
 }
 
 .switch input:checked + .switch__track { background: var(--accent); }
-.switch input:checked + .switch__track::after { transform: translateX(19px); }
+.switch input:checked + .switch__track::after { transform: translateX(20px); }
 .switch input:focus-visible + .switch__track { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 .select {
@@ -447,9 +449,9 @@ input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-of
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 
 .chip {
-  padding: 8px 14px;
+  padding: 8px 12px;
   border-radius: 999px;
-  border: 0;
+  border: 1px solid transparent;
   background: var(--bg);
   color: var(--accent);
   font: inherit;
