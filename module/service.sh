@@ -80,6 +80,43 @@ if [ "$SELF_MOUNT" = true ]; then
   kill_audio_procs
 fi
 
+# Boot checks for the AIDL effect. Everything is logged to service.log.
+SVC_LOG=/data/local/tmp/viper_re/service.log
+mkdir -p /data/local/tmp/viper_re 2>/dev/null
+slog() { echo "[$(date '+%Y-%m-%d %H:%M:%S')] $1" >>"$SVC_LOG"; }
+
+wait_for_viper_control() {
+  local n=0
+  while [ "$n" -lt 10 ]; do
+    service list 2>/dev/null | grep -q 'viper.control' && return 0
+    sleep 1
+    n=$((n + 1))
+  done
+  return 1
+}
+
+# Some builds set ro.audio.ignore_effects=true, which stops the audio HAL loading effects.
+IGN=$(getprop ro.audio.ignore_effects)
+slog "ro.audio.ignore_effects=$IGN"
+if [ "$IGN" = "true" ]; then
+  resetprop ro.audio.ignore_effects false 2>/dev/null
+  slog "reset ro.audio.ignore_effects to false"
+fi
+
+# viper.control is registered by the audio HAL when it loads the effect.
+# If it is missing after boot, restart the audio processes once and check again.
+if wait_for_viper_control; then
+  slog "viper.control registered"
+else
+  slog "viper.control missing; restarting audio processes"
+  kill_audio_procs
+  if wait_for_viper_control; then
+    slog "viper.control registered after audio restart"
+  else
+    slog "viper.control still missing after audio restart"
+  fi
+fi
+
 # Restore the saved DSP state so the driver starts with the last settings.
 VIPER_STATE=/data/adb/viper_re
 VIPER_LIVE=/data/local/tmp/viper_re
