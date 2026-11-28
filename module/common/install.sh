@@ -1,3 +1,5 @@
+ui_print "- Maintainer: $(sed -n 's/^maintainer=//p' $MODPATH/module.prop)"
+
 AIDL_CFG_LIB='<library name="v4a_aidl" path="libv4a_aidl.so"\/>'
 AIDL_CFG_EFFECT='<effect name="v4a_standard_aidl" library="v4a_aidl" uuid="90380da3-8536-4744-a6a3-5731970e640f" type="7261676f-6d75-7369-6364-28e2fd3ac39e"\/>'
 
@@ -56,9 +58,9 @@ fi
 
 ui_print "! Device audio effect HAL: Non-AIDL (HIDL)"
 
-echo -n $LIBPATCH >$MODPATH/libpatch.txt
-
 ui_print "    Copying lib files..."
+
+echo -n $LIBPATCH >$MODPATH/libpatch.txt
 
 cp_ch -n $MODPATH/common/files/libv4a_re_$ABI32.so $MODPATH$LIBDIR/lib/soundfx/libv4a_re.so
 if [ "$IS64BIT" ]; then
