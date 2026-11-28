@@ -85,6 +85,13 @@ body {
 
 /* ---------- Top app bar ---------- */
 
+.app-banner {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 16px;
+  margin: 0 0 12px;
+}
 .top-app-bar {
   position: sticky;
   top: 0;

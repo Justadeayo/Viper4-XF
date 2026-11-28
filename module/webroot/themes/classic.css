@@ -34,6 +34,13 @@ body {
 
 /* ---------- Header ---------- */
 
+.app-banner {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 16px;
+  margin: 0 0 12px;
+}
 .top-app-bar {
   position: sticky;
   top: 0;
@@ -43,7 +50,7 @@ body {
   justify-content: space-between;
   gap: 12px;
   padding: 16px;
-  background: var(--accent);
+  background: linear-gradient(135deg, var(--accent) 0%, color-mix(in srgb, var(--accent) 50%, #000) 100%);
   color: var(--on-accent);
 }
 
