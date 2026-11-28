@@ -74,6 +74,9 @@ if [ "$SELF_MOUNT" = true ]; then
     mount_config "$original" "$module_path"
   done
 
+  # AIDL devices: the typed viper.control label must be visible to the system.
+  mount_config /vendor/etc/selinux/vendor_service_contexts "$MODDIR/system/vendor/etc/selinux/vendor_service_contexts"
+
   kill_audio_procs
 fi
 
