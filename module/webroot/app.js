@@ -277,7 +277,10 @@
     const key = Object.prototype.hasOwnProperty.call(THEMES, name) ? name : 'material';
     themeKey = key;
     els.themeLink.href = THEMES[key];
-    applyAccent(store.get('viper.accent') || '');
+    applyAccent(store.get('viper.accent') || '')
+    els.themeLink.addEventListener('load', () => {
+      if (!store.get('viper.accent')) els.accentInput.value = themeDefaultHex();
+    }, { once: true });
     document.documentElement.dataset.ui = key;
     if (themePicker) themePicker.set(key);
     store.set('viper.theme', key);
@@ -290,6 +293,22 @@
     return lum > 0.6 ? '#1c1c1e' : '#ffffff';
   }
 
+
+  function themeDefaultHex() {
+    const probe = document.createElement('span');
+    probe.style.background = 'var(--accent, var(--primary, #b9c3ff))';
+    document.body.appendChild(probe);
+    const rgb = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = rgb;
+    ctx.fillRect(0, 0, 1, 1);
+    const d = ctx.getImageData(0, 0, 1, 1).data;
+    return '#' + [d[0], d[1], d[2]].map((v) => v.toString(16).padStart(2, '0')).join('');
+  }
+
   const ACCENT_VARS = ['--accent', '--primary', '--on-primary', '--on-accent', '--primary-container', '--on-primary-container'];
 
   // Sets the accent on the root, so every theme picks it up through its own variables.
@@ -297,7 +316,7 @@
     const root = document.documentElement.style;
     if (!/^#[0-9a-fA-F]{6}$/.test(hex || '')) {
       for (const name of ACCENT_VARS) root.removeProperty(name);
-      els.accentInput.value = '#b9c3ff';
+      els.accentInput.value = themeDefaultHex();
       store.set('viper.accent', '');
       return;
     }
