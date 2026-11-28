@@ -49,9 +49,12 @@ aidl_install() {
 }
 
 if service list 2>/dev/null | grep -qi 'android.hardware.audio.effect.IFactory'; then
+  ui_print "! Device audio effect HAL: AIDL"
   aidl_install
   return 0 2>/dev/null || exit 0
 fi
+
+ui_print "! Device audio effect HAL: Non-AIDL (HIDL)"
 
 echo -n $LIBPATCH >$MODPATH/libpatch.txt
 
