@@ -69,7 +69,7 @@ cmd_power() {
 
 cmd_status() {
   ensure_dirs
-  if grep -qs 'v4a_re' /vendor/etc/audio_effects*.xml /system/etc/audio_effects*.xml \
+  if grep -qsE 'v4a_(re|aidl)' /vendor/etc/audio_effects*.xml /system/etc/audio_effects*.xml \
       /vendor/etc/audio_effects*.conf /system/etc/audio_effects*.conf; then
     echo "patched=yes"
   else
