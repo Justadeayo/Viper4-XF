@@ -68,6 +68,7 @@ module: libs daemon
 	@mkdir -p $(MODULE_OUT)/common/files
 	@cp -r $(MODULE_DIR)/META-INF $(MODULE_OUT)/
 	@cp $(MODULE_DIR)/module.prop $(MODULE_OUT)/
+	@cp $(MODULE_DIR)/sepolicy.rule $(MODULE_OUT)/
 	@cp $(MODULE_DIR)/customize.sh $(MODULE_OUT)/
 	@cp $(MODULE_DIR)/service.sh $(MODULE_OUT)/
 	@cp $(MODULE_DIR)/uninstall.sh $(MODULE_OUT)/
