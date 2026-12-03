@@ -70,8 +70,8 @@ jobs:
         env:
           VER: ${{ needs.release.outputs.version }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config user.name "Justus"
+          git config user.email "justadeayo@gmail.com"
           git add update.json
           if git diff --cached --quiet; then
             echo "update.json already up to date"
