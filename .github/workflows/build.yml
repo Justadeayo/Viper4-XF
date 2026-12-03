@@ -27,8 +27,24 @@ jobs:
           ndk-version: r26d
           add-to-path: false
 
-      - name: Install build tools
-        run: sudo apt-get update && sudo apt-get install -y cmake zip
+      - name: Install build tools (only if missing)
+        run: |
+          if ! command -v cmake >/dev/null 2>&1 || ! command -v zip >/dev/null 2>&1; then
+            sudo apt-get update && sudo apt-get install -y cmake zip
+          fi
+
+      - name: ViPERDSP commit (cache key)
+        id: dsp
+        run: echo "sha=$(git -C ViPERDSP rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore CMake build cache
+        uses: actions/cache@v4
+        with:
+          path: build
+          key: cmake-${{ runner.os }}-${{ steps.dsp.outputs.sha }}-${{ hashFiles('Makefile', '**/CMakeLists.txt', '**/*.c', '**/*.cpp', '**/*.h', '**/*.hpp') }}
+          restore-keys: |
+            cmake-${{ runner.os }}-${{ steps.dsp.outputs.sha }}-
+            cmake-${{ runner.os }}-
 
       - name: Build boot daemon
         env:
