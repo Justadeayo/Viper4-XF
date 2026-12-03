@@ -1,3 +1,24 @@
+## 2.2.0
+
+### Added
+
+- **AIDL device support**: devices with the AIDL audio effect HAL (Android 15+) use the bundled `libv4a_aidl` library and the `viper.control` service. The installer detects the HAL and reports "Device audio effect HAL: AIDL" or "Non-AIDL (HIDL)".
+- Boot checks for AIDL devices, logged to `/data/local/tmp/viper_re/service.log`
+- Early-boot SELinux policy apply (`post-fs-data.sh`), so `viper.control` can be registered
+
+### Changed
+
+- WebUI: power button, switch, and chip sizes are now the same in all four themes
+- Classic theme: header gradient follows the accent colour
+- Default accent swatch shows the theme's real colour on first load
+- Install log shows the module maintainer
+
+### Fixed
+
+- AIDL devices report "driver patched" in `viperctl.sh status`
+- The module zip includes `sepolicy.rule`
+- `vendor_service_contexts` is bind-mounted for the `viper.control` label on AIDL devices
+
 ## 2.1.2
 
 ### Added
