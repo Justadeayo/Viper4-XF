@@ -72,13 +72,44 @@ is_aidl_rom() {
   grep -qs 'IFactory' /vendor/etc/vintf/manifest*.xml /odm/etc/vintf/manifest*.xml /system/etc/vintf/manifest*.xml
 }
 
-regen_aidl_configs() {
-  if ! is_aidl_rom; then
-    log "AIDL HAL not declared by this ROM; audio configs not rebuilt"
-    return 0
+# Write $tmp for the live file $1 using the same edits as the installer.
+build_aidl_config() {
+  local live="$1" tmp="$2"
+  sed -i "/v4a_standard_aidl/d;/v4a_aidl/d" "$tmp"
+  sed -i "/<libraries>/ a\        $AIDL_CFG_LIB" "$tmp"
+  sed -i "/<effects>/ a\        $AIDL_CFG_EFFECT" "$tmp"
+  patch_device_effects "$tmp"
+}
+
+build_legacy_config() {
+  local live="$1" tmp="$2" LIBPATCH_V
+  LIBPATCH_V=$(cat "$MODDIR/libpatch.txt" 2>/dev/null)
+  case "$live" in
+  *.conf)
+    sed -i "/v4a_standard_re {/,/}/d" "$tmp"
+    sed -i "/v4a_re {/,/}/d" "$tmp"
+    sed -i "s/^effects {/effects {\n  v4a_standard_re {\n    library v4a_re\n    uuid 90380da3-8536-4744-a6a3-5731970e640f\n  }/g" "$tmp"
+    sed -i "s/^libraries {/libraries {\n  v4a_re {\n    path $LIBPATCH_V\/lib\/soundfx\/libv4a_re.so\n  }/g" "$tmp"
+    ;;
+  *.xml)
+    sed -i "/v4a_standard_re/d" "$tmp"
+    sed -i "/v4a_re/d" "$tmp"
+    sed -i "/<libraries>/ a\        <library name=\"v4a_re\" path=\"libv4a_re.so\"\/>" "$tmp"
+    sed -i "/<effects>/ a\        <effect name=\"v4a_standard_re\" library=\"v4a_re\" uuid=\"90380da3-8536-4744-a6a3-5731970e640f\"\/>" "$tmp"
+    ;;
+  esac
+}
+
+regen_configs() {
+  local mode files live rel dest tmp rewritten=0
+  if is_aidl_rom; then
+    mode=aidl
+    files=$(find /odm /system /vendor -type f -name 'audio_effects*.xml' 2>/dev/null)
+  else
+    mode=legacy
+    files=$(find /odm /system /vendor -type f \( -name 'audio_effects*.conf' -o -name 'audio_effects*.xml' \) 2>/dev/null)
   fi
-  local live rel dest tmp rewritten=0
-  for live in $(find /odm /system /vendor -type f -name 'audio_effects*.xml' 2>/dev/null); do
+  for live in $files; do
     case "$live" in
       /vendor/*) rel="/system$live" ;;
       *) rel="$live" ;;
@@ -87,21 +118,22 @@ regen_aidl_configs() {
     tmp="$dest.tmp"
     mkdir -p "$(dirname "$dest")"
     cp -f "$live" "$tmp" || continue
-    sed -i "/v4a_standard_aidl/d;/v4a_aidl/d" "$tmp"
-    sed -i "/<libraries>/ a\        $AIDL_CFG_LIB" "$tmp"
-    sed -i "/<effects>/ a\        $AIDL_CFG_EFFECT" "$tmp"
-    patch_device_effects "$tmp"
+    if [ "$mode" = aidl ]; then
+      build_aidl_config "$live" "$tmp"
+    else
+      build_legacy_config "$live" "$tmp"
+    fi
     if cmp -s "$tmp" "$dest"; then
       rm -f "$tmp"
     else
       mv -f "$tmp" "$dest"
       rewritten=$((rewritten + 1))
-      log "rebuilt ${dest#$MODDIR}"
+      log "rebuilt ${dest#$MODDIR} ($mode)"
     fi
   done
-  log "AIDL audio configs: $rewritten file(s) rewritten"
+  log "$mode audio configs: $rewritten file(s) rewritten"
 }
 
-regen_aidl_configs
+regen_configs
 
 log "post-fs-data done"
