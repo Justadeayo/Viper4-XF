@@ -53,4 +53,55 @@ else
   fi
 fi
 
+# Rebuild the AIDL effect configs from the ROM's current audio_effects files on every boot, so a new ROM's effect config is never overridden by a copy kept from an older flash.
+AIDL_CFG_LIB='<library name="v4a_aidl" path="libv4a_aidl.so"/>'
+AIDL_CFG_EFFECT='<effect name="v4a_standard_aidl" library="v4a_aidl" uuid="90380da3-8536-4744-a6a3-5731970e640f" type="7261676f-6d75-7369-6364-28e2fd3ac39e"/>'
+DEVICE_BLOCK='        <devicePort type="AUDIO_DEVICE_OUT_REMOTE_SUBMIX" address="">\n            <apply effect="v4a_standard_aidl"/>\n        </devicePort>\n        <devicePort type="AUDIO_DEVICE_OUT_USB_DEVICE" address="">\n            <apply effect="v4a_standard_aidl"/>\n        </devicePort>'
+
+patch_device_effects() {
+  local DEST="$1"
+  grep -q "AUDIO_DEVICE_OUT_REMOTE_SUBMIX" "$DEST" && return 0
+  if grep -q "<deviceEffects>" "$DEST"; then
+    sed -i "/<deviceEffects>/ a\\$DEVICE_BLOCK" "$DEST"
+  else
+    sed -i "s|</audio_effects_conf>|    <deviceEffects>\n$DEVICE_BLOCK\n    </deviceEffects>\n</audio_effects_conf>|" "$DEST"
+  fi
+}
+
+is_aidl_rom() {
+  grep -qs 'IFactory' /vendor/etc/vintf/manifest*.xml /odm/etc/vintf/manifest*.xml /system/etc/vintf/manifest*.xml
+}
+
+regen_aidl_configs() {
+  if ! is_aidl_rom; then
+    log "AIDL HAL not declared by this ROM; audio configs not rebuilt"
+    return 0
+  fi
+  local live rel dest tmp rewritten=0
+  for live in $(find /odm /system /vendor -type f -name 'audio_effects*.xml' 2>/dev/null); do
+    case "$live" in
+      /vendor/*) rel="/system$live" ;;
+      *) rel="$live" ;;
+    esac
+    dest="$MODDIR$rel"
+    tmp="$dest.tmp"
+    mkdir -p "$(dirname "$dest")"
+    cp -f "$live" "$tmp" || continue
+    sed -i "/v4a_standard_aidl/d;/v4a_aidl/d" "$tmp"
+    sed -i "/<libraries>/ a\        $AIDL_CFG_LIB" "$tmp"
+    sed -i "/<effects>/ a\        $AIDL_CFG_EFFECT" "$tmp"
+    patch_device_effects "$tmp"
+    if cmp -s "$tmp" "$dest"; then
+      rm -f "$tmp"
+    else
+      mv -f "$tmp" "$dest"
+      rewritten=$((rewritten + 1))
+      log "rebuilt ${dest#$MODDIR}"
+    fi
+  done
+  log "AIDL audio configs: $rewritten file(s) rewritten"
+}
+
+regen_aidl_configs
+
 log "post-fs-data done"
