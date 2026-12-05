@@ -13,8 +13,8 @@ ALL_ABIS       := armeabi-v7a arm64-v8a
 BUILD_TYPE     := Release
 
 # Version defaults from module.prop (overridable via CLI)
-VERSION_NAME   ?= v2.2.0
-VERSION_CODE   ?= 20261203
+VERSION_NAME   ?= v2.2.1
+VERSION_CODE   ?= 20261205
 
 # ABI selection: pass ABI= to build a subset (comma or space separated)
 COMMA := ,

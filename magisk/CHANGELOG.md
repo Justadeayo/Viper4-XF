@@ -1,3 +1,9 @@
+## 2.2.1
+
+### Fixed
+
+- Audio configs are rebuilt from the ROM's current files on every boot, for AIDL and non-AIDL devices. A ROM flash no longer keeps an old effect config, which caused some crashes after flashing a different ROM.
+
 ## 2.2.0
 
 ### Added
