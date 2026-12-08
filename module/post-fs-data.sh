@@ -68,8 +68,15 @@ patch_device_effects() {
   fi
 }
 
+# AIDL effect HAL: the audio.effect HAL block declares an IFactory interface.
+# (Plain 'IFactory' also matches unrelated HALs, e.g. vendor.qti...factoryservice.)
 is_aidl_rom() {
-  grep -qs 'IFactory' /vendor/etc/vintf/manifest*.xml /odm/etc/vintf/manifest*.xml /system/etc/vintf/manifest*.xml
+  local f
+  for f in /vendor/etc/vintf/manifest*.xml /odm/etc/vintf/manifest*.xml /system/etc/vintf/manifest*.xml; do
+    [ -f "$f" ] || continue
+    grep -A4 '<name>android.hardware.audio.effect</name>' "$f" 2>/dev/null | grep -q '<name>IFactory</name>' && return 0
+  done
+  return 1
 }
 
 # Write $tmp for the live file $1 using the same edits as the installer.

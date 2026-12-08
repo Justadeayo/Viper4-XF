@@ -81,6 +81,17 @@ if [ "$SELF_MOUNT" = true ]; then
 fi
 
 # Boot checks for the AIDL effect. Everything is logged to service.log.
+# AIDL effect HAL: the audio.effect HAL block declares an IFactory interface.
+# (Plain 'IFactory' also matches unrelated HALs, e.g. vendor.qti...factoryservice.)
+is_aidl_rom() {
+  local f
+  for f in /vendor/etc/vintf/manifest*.xml /odm/etc/vintf/manifest*.xml /system/etc/vintf/manifest*.xml; do
+    [ -f "$f" ] || continue
+    grep -A4 '<name>android.hardware.audio.effect</name>' "$f" 2>/dev/null | grep -q '<name>IFactory</name>' && return 0
+  done
+  return 1
+}
+
 SVC_LOG=/data/local/tmp/viper_re/service.log
 mkdir -p /data/local/tmp/viper_re 2>/dev/null
 slog() { echo "[$(date '+%Y-%m-%d %H:%M:%S')] $1" >>"$SVC_LOG"; }
@@ -103,18 +114,23 @@ if [ "$IGN" = "true" ]; then
   slog "reset ro.audio.ignore_effects to false"
 fi
 
-# viper.control is registered by the audio HAL when it loads the effect.
-# If it is missing after boot, restart the audio processes once and check again.
-if wait_for_viper_control; then
-  slog "viper.control registered"
-else
-  slog "viper.control missing; restarting audio processes"
-  kill_audio_procs
+if is_aidl_rom; then
+  # viper.control is registered by the audio HAL when it loads the effect.
+  # If it is missing after boot, restart the audio processes once and check again.
   if wait_for_viper_control; then
-    slog "viper.control registered after audio restart"
+    slog "viper.control registered"
   else
-    slog "viper.control still missing after audio restart"
+    slog "viper.control missing; restarting audio processes"
+    kill_audio_procs
+    if wait_for_viper_control; then
+      slog "viper.control registered after audio restart"
+    else
+      slog "viper.control still missing after audio restart"
+    fi
   fi
+
+else
+  slog "legacy audio HAL; viper.control check skipped"
 fi
 
 # Restore the saved DSP state so the driver starts with the last settings.
