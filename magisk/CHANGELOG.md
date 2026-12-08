@@ -1,3 +1,10 @@
+## 2.2.2
+
+### Fixed
+
+- Devices with the HIDL audio effect HAL were detected as AIDL, because the check matched an unrelated `IFactory` HAL. They now use the legacy path, and audio is no longer restarted on every boot.
+- Audio configs are rebuilt on every boot from the ROM's current files, and all `v4a` entries are removed first, so an old AIDL config no longer conflicts with a legacy one.
+
 ## 2.2.1
 
 ### Fixed
