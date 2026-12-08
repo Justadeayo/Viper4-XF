@@ -73,9 +73,21 @@ is_aidl_rom() {
 }
 
 # Write $tmp for the live file $1 using the same edits as the installer.
+# Remove every v4a entry (AIDL and legacy) from an xml config, so an old
+# config left on the partition never mixes with the one we build.
+strip_v4a_xml() {
+  local tmp="$1"
+  awk '
+    /<devicePort type="AUDIO_DEVICE_OUT_(REMOTE_SUBMIX|USB_DEVICE)"/ { inb=1; buf=$0 "\n"; next }
+    inb { buf = buf $0 "\n"; if ($0 ~ /<\/devicePort>/) { if (buf !~ /v4a/) printf "%s", buf; inb=0; buf="" } next }
+    { print }
+  ' "$tmp" >"$tmp.2" && mv -f "$tmp.2" "$tmp"
+  sed -i "/v4a_standard_aidl/d;/v4a_aidl/d;/v4a_standard_re/d;/v4a_re/d" "$tmp"
+}
+
 build_aidl_config() {
   local live="$1" tmp="$2"
-  sed -i "/v4a_standard_aidl/d;/v4a_aidl/d" "$tmp"
+  strip_v4a_xml "$tmp"
   sed -i "/<libraries>/ a\        $AIDL_CFG_LIB" "$tmp"
   sed -i "/<effects>/ a\        $AIDL_CFG_EFFECT" "$tmp"
   patch_device_effects "$tmp"
@@ -92,8 +104,7 @@ build_legacy_config() {
     sed -i "s/^libraries {/libraries {\n  v4a_re {\n    path $LIBPATCH_V\/lib\/soundfx\/libv4a_re.so\n  }/g" "$tmp"
     ;;
   *.xml)
-    sed -i "/v4a_standard_re/d" "$tmp"
-    sed -i "/v4a_re/d" "$tmp"
+    strip_v4a_xml "$tmp"
     sed -i "/<libraries>/ a\        <library name=\"v4a_re\" path=\"libv4a_re.so\"\/>" "$tmp"
     sed -i "/<effects>/ a\        <effect name=\"v4a_standard_re\" library=\"v4a_re\" uuid=\"90380da3-8536-4744-a6a3-5731970e640f\"\/>" "$tmp"
     ;;
