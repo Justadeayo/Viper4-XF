@@ -495,17 +495,42 @@
 
   // ---------- Themed pickers ----------
   // Replaces native <select> elements, whose popups ignore the theme.
-  let openPickerEl = null;
+  // The open list grows out of its trigger and folds back into it on close.
+  let openPicker = null;
+
+  // Speed is a multiplier on duration: 1x is the base, 3x is three times slower.
+  function motionMs(ms) {
+    const speed = Number(store.get('viper.motion') || '1');
+    return speed > 0 ? ms * speed : 0;
+  }
 
   function closePicker() {
-    if (openPickerEl) {
-      openPickerEl.remove();
-      openPickerEl = null;
+    const pk = openPicker;
+    if (!pk) return;
+    openPicker = null;
+    const { backdrop, sheet, trigger } = pk;
+    const duration = motionMs(240);
+    if (duration === 0) {
+      backdrop.remove();
+      return;
     }
+    const tr = trigger.getBoundingClientRect();
+    const sr = sheet.getBoundingClientRect();
+    const dx = tr.left + tr.width / 2 - (sr.left + sr.width / 2);
+    const dy = tr.top + tr.height / 2 - (sr.top + sr.height / 2);
+    const sx = tr.width / sr.width, sy = tr.height / sr.height;
+    const anim = sheet.animate(
+      [
+        { transform: 'none', opacity: 1, borderRadius: '28px' },
+        { transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`, opacity: 0.3, borderRadius: '16px' },
+      ],
+      { duration, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'forwards' },
+    );
+    anim.onfinish = () => backdrop.remove();
   }
 
   // Returns { el, set(value) }. The trigger looks like a select; tapping it
-  // opens a sheet of options styled by the current theme.
+  // opens a glass list that grows out of the trigger.
   function makePicker(options, initial, onChange) {
     let current = initial;
     const labelOf = (v) => {
@@ -519,8 +544,8 @@
     trigger.textContent = labelOf(current);
     trigger.setAttribute('aria-haspopup', 'listbox');
 
-    trigger.addEventListener('click', (ev) => {
-      closePicker();
+    trigger.addEventListener('click', () => {
+      if (openPicker) closePicker();
       const backdrop = document.createElement('div');
       backdrop.className = 'picker-backdrop';
       const sheet = document.createElement('div');
@@ -537,8 +562,8 @@
         item.addEventListener('click', () => {
           current = val;
           trigger.textContent = text;
-          closePicker();
           onChange(val);
+          closePicker();
         });
         sheet.append(item);
       }
@@ -550,10 +575,34 @@
       // Inside the open Settings dialog if there is one: a modal makes the rest of the page inert.
       const host = document.querySelector('dialog[open]') || document.body;
       host.append(backdrop);
-      // The sheet grows out of the tap point.
+      openPicker = { backdrop, sheet, trigger };
+
+      // Place the list beside the trigger: right-aligned under it, or above if there is no room.
+      const tr = trigger.getBoundingClientRect();
+      const vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight;
+      const width = Math.min(Math.max(tr.width, 200), vw - 16);
+      sheet.style.position = 'fixed';
+      sheet.style.width = `${width}px`;
+      sheet.style.left = `${Math.min(Math.max(tr.right - width, 8), vw - width - 8)}px`;
+      const h = sheet.getBoundingClientRect().height;
+      const below = tr.bottom + 6;
+      sheet.style.top = `${below + h > vh - 8 ? Math.max(8, tr.top - h - 6) : below}px`;
+
+      // Grow out of the trigger into the list.
       const sr = sheet.getBoundingClientRect();
-      sheet.style.transformOrigin = `${ev.clientX - sr.left}px ${ev.clientY - sr.top}px`;
-      openPickerEl = backdrop;
+      const duration = motionMs(280);
+      if (duration > 0) {
+        const dx = tr.left + tr.width / 2 - (sr.left + sr.width / 2);
+        const dy = tr.top + tr.height / 2 - (sr.top + sr.height / 2);
+        const sx = tr.width / sr.width, sy = tr.height / sr.height;
+        sheet.animate(
+          [
+            { transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`, opacity: 0.3, borderRadius: '16px' },
+            { transform: 'none', opacity: 1, borderRadius: '28px' },
+          ],
+          { duration, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' },
+        );
+      }
     });
 
     return {
@@ -1045,7 +1094,7 @@
   const MOTION_OPTIONS = [['1', '1x'], ['1.5', '1.5x'], ['2', '2x'], ['3', '3x'], ['0', 'Off']];
   function applyMotion(v) {
     const speed = Number(v);
-    document.documentElement.style.setProperty('--motion', speed > 0 ? String(1 / speed) : '1');
+    document.documentElement.style.setProperty('--motion', speed > 0 ? String(speed) : '1');
     document.documentElement.classList.toggle('no-motion', speed === 0);
     store.set('viper.motion', String(v));
   }
@@ -1055,20 +1104,16 @@
 
   // Tapped tiles pop out from the finger and settle back, with a ripple from the touch point.
   const POP_SELECTOR = '.pill, .segmented__item, .swatch, .preset-list li, .picker-item, .power-btn, .icon-btn, .button, .speaker__mute';
-  const motionMs = (ms) => {
-    const speed = Number(store.get('viper.motion') || '1');
-    return speed > 0 ? ms / speed : 0;
-  };
   document.addEventListener('pointerdown', (ev) => {
     const t = ev.target.closest && ev.target.closest(POP_SELECTOR);
     if (!t || t.disabled || Number(store.get('viper.motion') || '1') === 0) return;
     const r = t.getBoundingClientRect();
     const x = ev.clientX - r.left, y = ev.clientY - r.top;
-    const pop = t.animate(
+    t.style.transformOrigin = `${x}px ${y}px`;
+    t.animate(
       [{ transform: 'scale(1)' }, { transform: 'scale(1.1)', offset: 0.35 }, { transform: 'scale(1)' }],
-      { duration: motionMs(360), easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)', transformOrigin: `${x}px ${y}px` },
+      { duration: motionMs(360), easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' },
     );
-    pop.onfinish = () => {};
     const ripple = document.createElement('span');
     ripple.className = 'ripple';
     ripple.style.left = `${x}px`;

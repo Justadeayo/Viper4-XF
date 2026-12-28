@@ -1612,3 +1612,24 @@ input[type="range"].is-min::-moz-range-track {
 .is-pop {
   animation: none;
 }
+
+/* ---------- Dropdown: glass list that grows from its trigger (JS drives the motion) ---------- */
+
+.picker-backdrop {
+  align-items: stretch;
+  justify-content: stretch;
+  padding: 0;
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  animation: none;
+}
+
+.picker-sheet {
+  animation: none;
+  max-height: 60vh;
+  width: auto;
+  max-width: none;
+  margin: 0;
+  transform-origin: center;
+}
