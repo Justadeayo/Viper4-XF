@@ -1261,7 +1261,8 @@ input[type="range"].is-min::-moz-range-track {
 }
 
 .speaker__buttons {
-  grid-template-columns: 45% 10% 45%;
+  grid-template-columns: 45fr 10fr 45fr;
+  min-width: 0;
 }
 
 .speaker__buttons .pill--reset {
@@ -1318,4 +1319,85 @@ input[type="range"].is-min::-moz-range-track {
 /* Caption under Left / Centre / Right sits clear of the buttons. */
 .speaker__test .control__hint {
   margin-top: 14px;
+}
+
+/* ---------- Speaker card: reference layout ---------- */
+
+.speaker__value {
+  flex: 0 0 auto;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--on-surface);
+  font-variant-numeric: tabular-nums;
+}
+
+.speaker__volume {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.speaker__volume .speaker__mute {
+  width: 56px;
+  height: 56px;
+  flex: 0 0 auto;
+}
+
+.speaker__slider {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 56px;
+}
+
+.speaker__slider .control__row {
+  height: 56px;
+}
+
+.speaker__slider input[type="range"] {
+  height: 56px;
+}
+
+.speaker__slider input[type="range"]::-webkit-slider-runnable-track {
+  height: 56px;
+  border-radius: 28px;
+}
+
+.speaker__slider input[type="range"]::-moz-range-track,
+.speaker__slider input[type="range"]::-moz-range-progress {
+  height: 56px;
+  border-radius: 28px;
+}
+
+.speaker__slider input[type="range"]::-webkit-slider-thumb {
+  height: 56px;
+  width: 4px;
+  border-radius: 2px;
+}
+
+.speaker__icon {
+  position: absolute;
+  left: 18px;
+  top: 50%;
+  width: 22px;
+  height: 22px;
+  transform: translateY(-50%);
+  pointer-events: none;
+  z-index: 1;
+  fill: none;
+  stroke: var(--on-primary);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.speaker__icon path:first-child {
+  fill: var(--on-primary);
+  stroke: none;
+}
+
+/* Frequency response: a filled area under the curve, like the reference. */
+.response__svg {
+  height: 150px;
 }

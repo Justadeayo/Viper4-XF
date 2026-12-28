@@ -21,7 +21,7 @@
       desc: 'Master limiter, volume and balance.',
       params: [
         { id: '0x10110', type: 'f', kind: 'range', label: 'Limiter threshold', min: 0.3, max: 1.0, step: 0.01, def: 1.0, digits: 2 },
-        { id: '0x10111', type: 'f', kind: 'range', label: 'Output volume', min: 0.01, max: 2.0, step: 0.01, def: 1.0, digits: 2 },
+        { id: '0x10111', type: 'f', kind: 'range', label: 'Output volume', min: 0.0, max: 2.0, step: 0.01, def: 1.0, digits: 2 },
         { id: '0x10112', type: 'f', kind: 'range', label: 'Channel pan', min: -1.0, max: 1.0, step: 0.01, def: 0.0, digits: 2, hint: 'Negative favors left, positive favors right.' },
       ],
     },
@@ -406,6 +406,7 @@
   // ---------- Rendering ----------
 
   function fmt(value, p) {
+    if (p.id === '0x10111') return `${Math.round(value * 100)}%`;
     if (p.digits === 0) return `${Math.round(value)}${p.unit ? ` ${p.unit}` : ''}`;
     return Number(value).toFixed(p.digits ?? 2) + (p.unit ? ` ${p.unit}` : '');
   }
@@ -638,12 +639,17 @@
     const card = document.createElement('section');
     card.className = 'card speaker';
     card.innerHTML = `
-      <div class="card__head"><h2>Speaker</h2><p class="card__desc">Output level, mute and a left or right channel check.</p></div>
+      <div class="card__head card__head--row">
+        <div><h2>Speaker</h2><p class="card__desc">Output level, mute and a left or right channel check.</p></div>
+        <span class="speaker__value"></span>
+      </div>
       <div class="speaker__volume">
         <button type="button" class="icon-btn speaker__mute" aria-pressed="false" aria-label="Mute output">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" /><path d="M16 9l5 6M21 9l-5 6" /></svg>
         </button>
-        <div class="speaker__slider"></div>
+        <div class="speaker__slider">
+          <svg class="speaker__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" /><path d="M16 9a4 4 0 0 1 0 6" /></svg>
+        </div>
       </div>
       <div class="speaker__test">
         <p class="control__label">Speaker test</p>
@@ -655,12 +661,19 @@
         <p class="control__hint">Left and Right play a short check on one speaker, then restore your balance. Centre resets the balance to the middle.</p>
       </div>`;
     const volParam = ALL_PARAMS.find((p) => p.id === VOLUME_ID);
-    const mount = card.querySelector('.speaker__slider');
-    mount.append(controlFor(volParam));
+    const wrap = controlFor(volParam);
+    wrap.querySelector('.control__label').remove();
+    card.querySelector('.speaker__slider').append(wrap.querySelector('.control__row'));
+    // The readout moves into the heading row; syncControls still updates it through wrap._value.
+    card.querySelector('.speaker__value').append(wrap._value);
     const muteBtn = card.querySelector('.speaker__mute');
     muteBtn.addEventListener('click', () => toggleMute(muteBtn));
     card.querySelectorAll('[data-pan]').forEach((b) => b.addEventListener('click', () => speakerTest(Number(b.dataset.pan))));
     card.querySelector('[data-centre]').addEventListener('click', () => speakerCentre());
+    // Keep the wrapper in the DOM so syncControls can find the volume control.
+    card._volumeWrap = wrap;
+    card.append(wrap);
+    wrap.hidden = true;
     return card;
   }
 
