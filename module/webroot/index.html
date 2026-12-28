@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="color-scheme" content="dark light" />
   <title>Viper4-XF</title>
-  <link id="themeCss" rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css" />
   <!-- KernelSU serves its Monet palette here (empty unless Monet is on). -->
   <link rel="stylesheet" href="/internal/colors.css" />
 </head>
@@ -20,8 +20,8 @@
         <span class="status-chip__dot" id="statusDot"></span>
         <span id="statusText">Checking driver…</span>
       </div>
-      <button type="button" class="power-btn" id="powerBtn" aria-pressed="false" aria-label="Turn ViPER on or off">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9" /><path d="M6.3 6.3a8 8 0 1 0 11.4 0" /></svg>
+      <button type="button" class="icon-btn" id="settingsBtn" aria-label="Settings" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></svg>
       </button>
     </div>
   </header>
@@ -31,22 +31,19 @@
       Open this page from the KernelSU manager to apply changes. In a browser it runs in preview mode.
     </div>
 
-    <section class="card" aria-labelledby="appearanceTitle">
-      <div class="card__header">
-        <h2 id="appearanceTitle">Appearance</h2>
-        <p class="card__desc">Pick a look and an accent colour. Saved on this device.</p>
-      </div>
-      <div class="control">
-        <p class="control__label">Theme</p>
-        <div id="themePicker"></div>
-      </div>
-      <div class="control">
-        <label class="control__label" for="accentInput">Accent colour</label>
-        <div class="accent-row">
-          <input type="color" id="accentInput" class="color-input" value="#b9c3ff" aria-label="Accent colour" />
-          <button class="button button--small" id="accentReset" type="button">Default</button>
+    <!-- Top card: driver power and the saved presets as a segmented row. -->
+    <section class="card hero" aria-labelledby="heroTitle">
+      <div class="hero__top">
+        <div>
+          <p class="hero__eyebrow">Sound</p>
+          <h2 id="heroTitle">ViPER is off</h2>
+          <p class="card__desc" id="heroDesc">Power on to process audio.</p>
         </div>
+        <button type="button" class="power-btn" id="powerBtn" aria-pressed="false" aria-label="Turn ViPER on or off">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9" /><path d="M6.3 6.3a8 8 0 1 0 11.4 0" /></svg>
+        </button>
       </div>
+      <div class="segmented" id="presetSegments" role="group" aria-label="Load a preset"></div>
     </section>
 
     <div id="sections" class="sections"></div>
@@ -75,6 +72,26 @@
       <span class="footer__credit">Built by Justus26 · Powered by KernelSU</span>
     </footer>
   </main>
+
+  <!-- Hidden until the settings button is tapped. -->
+  <dialog class="settings-dialog" id="settingsDialog" aria-labelledby="settingsTitle">
+    <form method="dialog" class="settings-dialog__body">
+      <h2 id="settingsTitle">Settings</h2>
+      <details class="settings-group">
+        <summary>Colour</summary>
+        <div class="control">
+          <label class="control__label" for="accentInput">Accent colour</label>
+          <div class="accent-row">
+            <input type="color" id="accentInput" class="color-input" value="#b9c3ff" aria-label="Accent colour" />
+            <button class="button button--small" id="accentReset" type="button">Default</button>
+          </div>
+        </div>
+      </details>
+      <div class="settings-dialog__actions">
+        <button class="button button--small" value="close">Done</button>
+      </div>
+    </form>
+  </dialog>
 
   <div class="snackbar" id="toast" role="status" aria-live="polite"></div>
 

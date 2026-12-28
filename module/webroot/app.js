@@ -251,18 +251,17 @@
     resetAll: document.getElementById('resetAll'),
     footerInfo: document.getElementById('footerInfo'),
     toast: document.getElementById('toast'),
-    themeLink: document.getElementById('themeCss'),
-    themeMount: document.getElementById('themePicker'),
     accentInput: document.getElementById('accentInput'),
     accentReset: document.getElementById('accentReset'),
+    settingsBtn: document.getElementById('settingsBtn'),
+    settingsDialog: document.getElementById('settingsDialog'),
+    heroTitle: document.getElementById('heroTitle'),
+    heroDesc: document.getElementById('heroDesc'),
+    presetSegments: document.getElementById('presetSegments'),
   };
 
   // ---------- Appearance ----------
-
-  let themePicker = null;
-  const THEMES = { material: 'style.css', ios: 'themes/ios.css', classic: 'themes/classic.css', miuix: 'themes/miuix.css' };
-  // Material is surface only: it never takes the accent.
-  let themeKey = 'material';
+  // Material is the only look. The accent is optional and lives in Settings.
   // localStorage can be blocked in some WebViews, so every access is guarded.
   const store = {
     get(key) {
@@ -272,19 +271,6 @@
       try { localStorage.setItem(key, value); } catch (err) { /* not persisted */ }
     },
   };
-
-  function applyTheme(name) {
-    const key = Object.prototype.hasOwnProperty.call(THEMES, name) ? name : 'material';
-    themeKey = key;
-    els.themeLink.href = THEMES[key];
-    applyAccent(store.get('viper.accent') || '')
-    els.themeLink.addEventListener('load', () => {
-      if (!store.get('viper.accent')) els.accentInput.value = themeDefaultHex();
-    }, { once: true });
-    document.documentElement.dataset.ui = key;
-    if (themePicker) themePicker.set(key);
-    store.set('viper.theme', key);
-  }
 
   // Black or white text, whichever reads better on the given colour.
   function contrastOn(hex) {
@@ -322,11 +308,6 @@
     }
     els.accentInput.value = hex;
     store.set('viper.accent', hex);
-    // Material stays on the surface colour, so the accent is saved but not applied there.
-    if (themeKey === 'material') {
-      for (const name of ACCENT_VARS) root.removeProperty(name);
-      return;
-    }
     root.setProperty('--accent', hex);
     root.setProperty('--primary', hex);
     root.setProperty('--on-primary', contrastOn(hex));
@@ -336,12 +317,15 @@
   }
 
   function restoreAppearance() {
-    applyTheme(store.get('viper.theme') || 'material');
     applyAccent(store.get('viper.accent') || '');
   }
 
   els.accentInput.addEventListener('input', () => applyAccent(els.accentInput.value));
   els.accentReset.addEventListener('click', () => applyAccent(''));
+  els.settingsBtn.addEventListener('click', () => {
+    if (typeof els.settingsDialog.showModal === 'function') els.settingsDialog.showModal();
+    else els.settingsDialog.setAttribute('open', '');
+  });
 
   const hasKsu = () => typeof window.ksu === 'object' && window.ksu !== null && typeof window.ksu.exec === 'function';
 
@@ -707,6 +691,8 @@
 
   function setPower(on) {
     els.powerBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    els.heroTitle.textContent = on ? 'ViPER is on' : 'ViPER is off';
+    els.heroDesc.textContent = on ? 'Processing audio. Pick a preset below.' : 'Power on to process audio.';
   }
 
   async function togglePower() {
@@ -776,9 +762,24 @@
     return li;
   }
 
+  // The top card's segmented row mirrors the saved presets.
+  function renderSegments(names) {
+    els.presetSegments.innerHTML = '';
+    els.presetSegments.hidden = names.length === 0;
+    for (const name of names) {
+      const seg = document.createElement('button');
+      seg.type = 'button';
+      seg.className = 'segmented__item';
+      seg.textContent = name;
+      seg.addEventListener('click', () => loadPreset(name));
+      els.presetSegments.append(seg);
+    }
+  }
+
   async function refreshPresets() {
     els.presetList.innerHTML = '';
     if (!hasKsu()) {
+      renderSegments([]);
       const empty = document.createElement('li');
       empty.className = 'preset-empty';
       empty.textContent = 'Presets appear here when the module is active.';
@@ -787,6 +788,7 @@
     }
     try {
       const names = (await runCtl(['preset', 'list'])).split('\n').map((s) => s.trim()).filter(Boolean);
+      renderSegments(names);
       if (!names.length) {
         const empty = document.createElement('li');
         empty.className = 'preset-empty';
@@ -859,12 +861,6 @@
   els.resetAll.addEventListener('click', resetAll);
   els.powerBtn.addEventListener('click', togglePower);
 
-  themePicker = makePicker(
-    [['material', 'Material'], ['ios', 'iOS liquid glass'], ['classic', 'ViPER app (classic)'], ['miuix', 'Miuix']],
-    'material',
-    (key) => applyTheme(key),
-  );
-  els.themeMount.append(themePicker.el);
   restoreAppearance();
   renderSections();
   setDefaults();
