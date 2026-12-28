@@ -6,7 +6,7 @@
 :root {
   /* Material is built from --surface (the Monet surface on the device).
      Tones keep the surface hue and push its chroma, so the palette reads more vivid. */
-  --surface: #121418;
+  --surface: #1f1009;
   --surface-container: color-mix(in srgb, var(--surface) 86%, #ffffff);
   --surface-container: oklch(from var(--surface) calc(l + 0.05) calc(c * 1.6) h);
   --surface-container-high: color-mix(in srgb, var(--surface) 78%, #ffffff);
@@ -825,4 +825,252 @@ input[type="range"]::-moz-range-thumb {
 
 .hero h2 {
   color: var(--primary);
+}
+
+/* ---------- Full layout: orange pill sliders, bar thumbs, header switches ---------- */
+
+.card {
+  border-radius: 24px;
+  padding: 18px;
+  margin-bottom: 12px;
+}
+
+.card + .card {
+  margin-top: 0;
+}
+
+.card__head--row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.card__switch .control {
+  display: block;
+  padding: 0;
+  border: 0;
+}
+
+.card__switch .control__label {
+  display: none;
+}
+
+.hero {
+  background: color-mix(in srgb, var(--primary) 34%, var(--surface-container));
+  border-color: transparent;
+}
+
+.hero__top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.hero__logo {
+  flex: 0 0 auto;
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.hero__logo svg {
+  width: 30px;
+  height: 30px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.hero__text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.hero h2 {
+  color: var(--on-surface);
+  font-size: 20px;
+}
+
+.hero .power-btn {
+  width: 52px;
+  height: 52px;
+  border-color: var(--primary);
+  background: transparent;
+  color: var(--primary);
+}
+
+.hero .power-btn[aria-pressed="true"] {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.segmented {
+  background: color-mix(in srgb, var(--surface) 60%, #000);
+}
+
+.segmented__item {
+  background: color-mix(in srgb, var(--primary) 18%, transparent);
+  color: var(--on-surface);
+  font-weight: 500;
+}
+
+.segmented__item[aria-pressed="true"] {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+/* Sliders: a tinted pill track with an orange fill and a bar thumb. */
+input[type="range"] {
+  height: 30px;
+}
+
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 28px;
+  border-radius: 14px;
+  background: linear-gradient(to right, var(--primary) var(--fill, 0%), color-mix(in srgb, var(--primary) 22%, transparent) var(--fill, 0%));
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  width: 6px;
+  height: 28px;
+  margin-top: 0;
+  border-radius: 3px;
+  background: var(--on-primary-container);
+}
+
+input[type="range"]::-moz-range-track {
+  height: 28px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--primary) 22%, transparent);
+}
+
+input[type="range"]::-moz-range-progress {
+  height: 28px;
+  border-radius: 14px;
+  background: var(--primary);
+}
+
+input[type="range"]::-moz-range-thumb {
+  width: 6px;
+  height: 28px;
+  border-radius: 3px;
+  background: var(--on-primary-container);
+}
+
+.control__value {
+  color: var(--primary);
+}
+
+/* Speaker card */
+
+.speaker__volume {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.speaker__volume .control {
+  flex: 1 1 auto;
+  border: 0;
+  padding: 0;
+  display: block;
+}
+
+.speaker__volume .control__label {
+  display: none;
+}
+
+.speaker__volume .control__row {
+  width: 100%;
+}
+
+.speaker__mute {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--primary) 22%, transparent);
+  color: var(--on-surface);
+}
+
+.speaker__mute[aria-pressed="true"] {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.speaker__test {
+  margin-top: 14px;
+}
+
+.speaker__test .control__label {
+  margin: 0 0 8px;
+}
+
+.speaker__buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.pill {
+  padding: 12px;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--primary) 22%, transparent);
+  color: var(--on-surface);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.pill:active {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+/* Frequency response */
+
+.response__svg {
+  display: block;
+  width: 100%;
+  height: 130px;
+  margin-top: 8px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--primary) 10%, transparent);
+}
+
+.response__grid {
+  stroke: color-mix(in srgb, var(--primary) 25%, transparent);
+  stroke-width: 1;
+}
+
+.response__line {
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+
+.response__fill {
+  fill: color-mix(in srgb, var(--primary) 30%, transparent);
+}
+
+.response__axis {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--on-surface-variant);
+}
+
+.speaker__slider {
+  flex: 1 1 auto;
+  min-width: 0;
 }

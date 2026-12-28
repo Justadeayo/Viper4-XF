@@ -560,25 +560,140 @@
     toast(`Applied ${preset.name}`);
   }
 
+  // ---------- Speaker card and response graph ----------
+
+  const VOLUME_ID = '0x10111';
+  const PAN_ID = '0x10112';
+  let mutedFrom = null;
+
+  function setVolume(v) {
+    state.set(VOLUME_ID, v);
+    queueWrite(VOLUME_ID);
+    syncControls();
+  }
+
+  function toggleMute(btn) {
+    if (mutedFrom === null) {
+      mutedFrom = Number(state.get(VOLUME_ID) ?? 1);
+      setVolume(0);
+      btn.setAttribute('aria-pressed', 'true');
+    } else {
+      setVolume(mutedFrom);
+      mutedFrom = null;
+      btn.setAttribute('aria-pressed', 'false');
+    }
+  }
+
+  // Briefly pans to one side, then puts the previous balance back.
+  let panTimer = null;
+  function speakerTest(pan) {
+    const previous = Number(state.get(PAN_ID) ?? 0);
+    clearTimeout(panTimer);
+    state.set(PAN_ID, pan);
+    queueWrite(PAN_ID);
+    syncControls();
+    panTimer = setTimeout(() => {
+      state.set(PAN_ID, previous);
+      queueWrite(PAN_ID);
+      syncControls();
+    }, 1200);
+  }
+
+  function speakerCard() {
+    const card = document.createElement('section');
+    card.className = 'card speaker';
+    card.innerHTML = `
+      <div class="card__head"><h2>Speaker</h2><p class="card__desc">Output level, mute and a left or right channel check.</p></div>
+      <div class="speaker__volume">
+        <button type="button" class="icon-btn speaker__mute" aria-pressed="false" aria-label="Mute output">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" /><path d="M16 9l5 6M21 9l-5 6" /></svg>
+        </button>
+        <div class="speaker__slider"></div>
+      </div>
+      <div class="speaker__test">
+        <p class="control__label">Speaker test</p>
+        <div class="speaker__buttons">
+          <button type="button" class="pill" data-pan="-1">Left</button>
+          <button type="button" class="pill" data-pan="1">Right</button>
+        </div>
+      </div>`;
+    const volParam = ALL_PARAMS.find((p) => p.id === VOLUME_ID);
+    const mount = card.querySelector('.speaker__slider');
+    mount.append(controlFor(volParam));
+    const muteBtn = card.querySelector('.speaker__mute');
+    muteBtn.addEventListener('click', () => toggleMute(muteBtn));
+    card.querySelectorAll('[data-pan]').forEach((b) => b.addEventListener('click', () => speakerTest(Number(b.dataset.pan))));
+    return card;
+  }
+
+  // Estimated shape from the current settings. It is not a measurement.
+  function responseCard() {
+    const card = document.createElement('section');
+    card.className = 'card response';
+    card.innerHTML = `
+      <div class="card__head"><h2>Frequency response</h2><p class="card__desc">Estimated from the current settings, not measured.</p></div>
+      <svg class="response__svg" viewBox="0 0 320 130" preserveAspectRatio="none" aria-hidden="true"></svg>
+      <div class="response__axis"><span>50</span><span>100</span><span>500</span><span>1k</span><span>5k</span><span>10k</span></div>`;
+    card._draw = () => {
+      const W = 320, H = 130, lo = Math.log10(20), hi = Math.log10(20000);
+      const xOf = (f) => ((Math.log10(f) - lo) / (hi - lo)) * W;
+      const yOf = (db) => H / 2 - (db / 12) * (H / 2 - 6);
+      const on = (id) => state.get(id) === true;
+      const bassOn = on('0x10160'), bassF = Number(state.get('0x10162') ?? 60), bassG = Number(state.get('0x10163') ?? 0.5);
+      const clarOn = on('0x10230'), clarG = Number(state.get('0x10232') ?? 0.5);
+      const specOn = on('0x10190'), exc = Number(state.get('0x10192') ?? 0);
+      const pts = [];
+      for (let i = 0; i <= 60; i++) {
+        const f = 10 ** (lo + ((hi - lo) * i) / 60);
+        let db = 0;
+        if (bassOn) db += Math.min(8, bassG) * Math.exp(-0.5 * ((Math.log2(f) - Math.log2(bassF)) / 1.1) ** 2);
+        if (clarOn && f > 3000) db += Math.min(6, clarG * 1.2) * Math.min(1, (Math.log10(f) - Math.log10(3000)) * 3);
+        if (specOn && f > 8000) db += Math.min(6, exc * 2) * Math.min(1, (Math.log10(f) - Math.log10(8000)) * 4);
+        pts.push([xOf(f), yOf(db)]);
+      }
+      const line = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join(' ');
+      const grid = [50, 100, 500, 1000, 5000, 10000].map((f) => `<line x1="${xOf(f).toFixed(1)}" x2="${xOf(f).toFixed(1)}" y1="0" y2="${H}" class="response__grid" />`).join('');
+      card.querySelector('svg').innerHTML = `${grid}<line x1="0" x2="${W}" y1="${H / 2}" y2="${H / 2}" class="response__grid" /><path d="${line} L${W} ${H} L0 ${H} Z" class="response__fill" /><path d="${line}" class="response__line" />`;
+    };
+    return card;
+  }
+
   function renderSections() {
     els.sections.innerHTML = '';
+    els.sections.append(speakerCard());
+    const responses = responseCard();
+    els.sections.append(responses);
     for (const g of GROUPS) {
       const card = document.createElement('section');
       card.className = 'card';
       card.setAttribute('aria-labelledby', `h-${g.id}`);
 
       const head = document.createElement('div');
-      head.className = 'card__head';
-      head.innerHTML = `<h2 id="h-${g.id}"></h2><p class="card__desc"></p>`;
+      head.className = 'card__head card__head--row';
+      head.innerHTML = `<div><h2 id="h-${g.id}"></h2><p class="card__desc"></p></div><span class="card__switch"></span>`;
       head.querySelector('h2').textContent = g.title;
       head.querySelector('.card__desc').textContent = g.desc;
       card.append(head);
 
-      for (const p of g.params) card.append(controlFor(p));
+      // The group's enable switch sits in the header, like the reference layout.
+      const params = g.params.filter((p) => p.id !== VOLUME_ID);
+      const toggle = params.find((p) => p.kind === 'bool' && /^Enable/.test(p.label));
+      if (toggle) {
+        const wrap = controlFor(toggle);
+        // Keep the wrapper in the DOM so syncControls can still update it.
+        head.querySelector('.card__switch').append(wrap);
+        wrap.querySelector('.control__label').remove();
+        params.splice(params.indexOf(toggle), 1);
+      }
+      for (const p of params) card.append(controlFor(p));
       if (g.devicePresets) card.append(devicePresetControl(g.devicePresets));
       els.sections.append(card);
     }
+    redrawResponse = responses._draw;
+    responses._draw();
   }
+
+  let redrawResponse = null;
 
   // Push the in-memory state into the controls.
   function syncControls() {
@@ -609,6 +724,7 @@
   let flushing = false;
 
   function queueWrite(id) {
+    if (typeof redrawResponse === 'function') redrawResponse();
     if (!hasKsu()) return;
     pending.add(id);
     clearTimeout(timers.get(id));
@@ -691,7 +807,7 @@
 
   function setPower(on) {
     els.powerBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
-    els.heroTitle.textContent = on ? 'ViPER is on' : 'ViPER is off';
+    els.heroTitle.textContent = 'Viper4-XF';
     els.heroDesc.textContent = on ? 'Processing audio. Pick a preset below.' : 'Power on to process audio.';
   }
 
