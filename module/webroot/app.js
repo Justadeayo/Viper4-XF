@@ -519,7 +519,7 @@
     trigger.textContent = labelOf(current);
     trigger.setAttribute('aria-haspopup', 'listbox');
 
-    trigger.addEventListener('click', () => {
+    trigger.addEventListener('click', (ev) => {
       closePicker();
       const backdrop = document.createElement('div');
       backdrop.className = 'picker-backdrop';
@@ -548,6 +548,9 @@
         if (e.target === backdrop) closePicker();
       });
       document.body.append(backdrop);
+      // The sheet grows out of the tap point.
+      const sr = sheet.getBoundingClientRect();
+      sheet.style.transformOrigin = `${ev.clientX - sr.left}px ${ev.clientY - sr.top}px`;
       openPickerEl = backdrop;
     });
 
@@ -635,6 +638,22 @@
     toast('Balance centred');
   }
 
+  function speakerTestCard() {
+    const card = document.createElement('section');
+    card.className = 'card speaker-test';
+    card.innerHTML = `
+      <div class="card__head"><h2>Speaker test</h2><p class="card__desc">Check each speaker, then centre the balance.</p></div>
+      <div class="speaker__buttons">
+        <button type="button" class="pill" data-pan="-1">Left</button>
+        <button type="button" class="pill pill--reset" data-centre="1" aria-label="Centre balance">C</button>
+        <button type="button" class="pill" data-pan="1">Right</button>
+      </div>
+      <p class="control__hint">Left and Right play a short check on one speaker, then restore your balance. Centre resets the balance to the middle.</p>`;
+    card.querySelectorAll('[data-pan]').forEach((b) => b.addEventListener('click', () => speakerTest(Number(b.dataset.pan))));
+    card.querySelector('[data-centre]').addEventListener('click', () => speakerCentre());
+    return card;
+  }
+
   function speakerCard() {
     const card = document.createElement('section');
     card.className = 'card speaker';
@@ -651,14 +670,6 @@
           <svg class="speaker__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" /><path d="M16 9a4 4 0 0 1 0 6" /></svg>
         </div>
       </div>
-      <div class="speaker__test">
-        <p class="control__label">Speaker test</p>
-        <div class="speaker__buttons">
-          <button type="button" class="pill" data-pan="-1">Left</button>
-          <button type="button" class="pill pill--reset" data-centre="1" aria-label="Centre balance">C</button>
-          <button type="button" class="pill" data-pan="1">Right</button>
-        </div>
-        <p class="control__hint">Left and Right play a short check on one speaker, then restore your balance. Centre resets the balance to the middle.</p>
       </div>`;
     const volParam = ALL_PARAMS.find((p) => p.id === VOLUME_ID);
     const wrap = controlFor(volParam);
@@ -668,8 +679,6 @@
     card.querySelector('.speaker__value').append(wrap._value);
     const muteBtn = card.querySelector('.speaker__mute');
     muteBtn.addEventListener('click', () => toggleMute(muteBtn));
-    card.querySelectorAll('[data-pan]').forEach((b) => b.addEventListener('click', () => speakerTest(Number(b.dataset.pan))));
-    card.querySelector('[data-centre]').addEventListener('click', () => speakerCentre());
     // Keep the wrapper in the DOM so syncControls can find the volume control.
     card._volumeWrap = wrap;
     card.append(wrap);
@@ -711,9 +720,10 @@
 
   function renderSections() {
     els.sections.innerHTML = '';
-    els.sections.append(speakerCard());
     const responses = responseCard();
     els.sections.append(responses);
+    els.sections.append(speakerCard());
+    els.sections.append(speakerTestCard());
     for (const g of GROUPS) {
       const card = document.createElement('section');
       card.className = 'card';
@@ -1027,6 +1037,35 @@
   });
   els.resetAll.addEventListener('click', resetAll);
   els.powerBtn.addEventListener('click', togglePower);
+
+  // ---------- Motion ----------
+  // Speed multiplier. Durations are divided by it, so 2x runs twice as fast.
+  const MOTION_OPTIONS = [['1', '1x'], ['1.5', '1.5x'], ['2', '2x'], ['3', '3x'], ['0', 'Off']];
+  function applyMotion(v) {
+    const speed = Number(v);
+    document.documentElement.style.setProperty('--motion', speed > 0 ? String(1 / speed) : '1');
+    document.documentElement.classList.toggle('no-motion', speed === 0);
+    store.set('viper.motion', String(v));
+  }
+  const motionPicker = makePicker(MOTION_OPTIONS, store.get('viper.motion') || '1', (v) => applyMotion(v));
+  document.getElementById('motionPicker').append(motionPicker.el);
+  applyMotion(store.get('viper.motion') || '1');
+
+  // Tapped tiles pop out from the finger, then settle back.
+  const POP_SELECTOR = '.pill, .segmented__item, .swatch, .preset-list li, .picker-item, .power-btn, .icon-btn, .button, .speaker__test';
+  document.addEventListener('pointerdown', (ev) => {
+    const t = ev.target.closest && ev.target.closest(POP_SELECTOR);
+    if (!t || document.documentElement.classList.contains('no-motion')) return;
+    const r = t.getBoundingClientRect();
+    t.style.setProperty('--tap-x', `${ev.clientX - r.left}px`);
+    t.style.setProperty('--tap-y', `${ev.clientY - r.top}px`);
+    t.classList.remove('is-pop');
+    void t.offsetWidth;
+    t.classList.add('is-pop');
+  });
+  document.addEventListener('animationend', (ev) => {
+    if (ev.target.classList) ev.target.classList.remove('is-pop');
+  });
 
   restoreAppearance();
   renderSections();

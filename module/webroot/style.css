@@ -1491,3 +1491,98 @@ input[type="range"].is-min::-moz-range-track {
 .response__axis {
   font-size: 13px;
 }
+
+/* ---------- Motion ---------- */
+/* --motion is set from the Settings speed: 1 = normal, 0.5 = 2x, 0.33 = 3x. */
+
+:root {
+  --motion: 1;
+}
+
+@keyframes tile-pop {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+
+@keyframes sheet-in {
+  from { opacity: 0; transform: scale(0.35); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.is-pop {
+  transform-origin: var(--tap-x, 50%) var(--tap-y, 50%);
+  animation: tile-pop calc(320ms * var(--motion)) cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.picker-backdrop {
+  animation: fade-in calc(200ms * var(--motion)) ease-out;
+}
+
+.picker-sheet {
+  animation: sheet-in calc(280ms * var(--motion)) cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.settings-dialog[open] {
+  animation: sheet-in calc(280ms * var(--motion)) cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.no-motion *,
+.no-motion *::before,
+.no-motion *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+/* ---------- Normal sizes; speaker test is its own card ---------- */
+
+.speaker,
+.speaker-test {
+  padding: 18px;
+}
+
+.speaker__volume .speaker__mute {
+  width: 44px;
+  height: 44px;
+}
+
+.speaker__slider,
+.speaker__slider .control__row,
+.speaker__slider input[type="range"] {
+  height: 44px;
+}
+
+.speaker__slider input[type="range"]::-webkit-slider-runnable-track {
+  height: 44px;
+  border-radius: 22px;
+}
+
+.speaker__slider input[type="range"]::-webkit-slider-thumb {
+  height: 44px;
+}
+
+.speaker__slider input[type="range"]::-moz-range-track,
+.speaker__slider input[type="range"]::-moz-range-progress {
+  height: 44px;
+  border-radius: 22px;
+}
+
+.speaker__icon {
+  left: 16px;
+  width: 20px;
+  height: 20px;
+}
+
+.speaker__buttons .pill {
+  min-height: 44px;
+  font-size: 15px;
+}
+
+.response__svg {
+  height: 170px;
+}
