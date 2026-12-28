@@ -295,27 +295,8 @@
     return '#' + [d[0], d[1], d[2]].map((v) => v.toString(16).padStart(2, '0')).join('');
   }
 
-  const ACCENT_VARS = ['--accent', '--primary', '--on-primary', '--on-accent', '--primary-container', '--on-primary-container', '--accent-2', '--on-accent-2'];
+  const ACCENT_VARS = ['--accent', '--primary', '--on-primary', '--on-accent', '--primary-container', '--on-primary-container'];
 
-  // Complement: hue turned 150 degrees, kept vivid and light enough for a dark UI.
-  function complementOf(hex) {
-    const r = parseInt(hex.slice(1, 3), 16) / 255, g = parseInt(hex.slice(3, 5), 16) / 255, b = parseInt(hex.slice(5, 7), 16) / 255;
-    const max = Math.max(r, g, b), min = Math.min(r, g, b);
-    let h = 0, sat = 0;
-    const l = (max + min) / 2;
-    if (max !== min) {
-      const d = max - min;
-      sat = l > 0.5 ? d / (2 - max - min) : d / (max + min);
-      if (max === r) h = ((g - b) / d) % 6;
-      else if (max === g) h = (b - r) / d + 2;
-      else h = (r - g) / d + 4;
-      h = (h * 60 + 360) % 360;
-    }
-    const nh = (h + 150) % 360, ns = Math.max(sat, 0.6), nl = 0.64;
-    const c = (1 - Math.abs(2 * nl - 1)) * ns, x = c * (1 - Math.abs(((nh / 60) % 2) - 1)), m = nl - c / 2;
-    const [rr, gg, bb] = nh < 60 ? [c, x, 0] : nh < 120 ? [x, c, 0] : nh < 180 ? [0, c, x] : nh < 240 ? [0, x, c] : nh < 300 ? [x, 0, c] : [c, 0, x];
-    return '#' + [rr, gg, bb].map((v) => Math.round((v + m) * 255).toString(16).padStart(2, '0')).join('');
-  }
 
   // Sets the accent on the root, so every theme picks it up through its own variables.
   function applyAccent(hex) {
@@ -332,9 +313,6 @@
     root.setProperty('--primary', hex);
     root.setProperty('--on-primary', contrastOn(hex));
     root.setProperty('--on-accent', contrastOn(hex));
-    const comp = complementOf(hex);
-    root.setProperty('--accent-2', comp);
-    root.setProperty('--on-accent-2', contrastOn(comp));
     for (const b of document.querySelectorAll('.swatch')) b.setAttribute('aria-pressed', String(b.dataset.hex === hex.toLowerCase()));
     root.setProperty('--primary-container', `color-mix(in srgb, ${hex} 30%, transparent)`);
     root.setProperty('--on-primary-container', 'var(--on-surface, #1c1c22)');
@@ -506,7 +484,11 @@
   }
 
   function paintRange(range, p, v) {
-    range.style.setProperty('--fill', `${fillPct(p, v)}%`);
+    const pct = fillPct(p, v);
+    range.style.setProperty('--fill', `${pct}%`);
+    // Square the end of the bar that touches the limit, so it reads as a clean edge.
+    range.classList.toggle('is-min', pct <= 0.5);
+    range.classList.toggle('is-max', pct >= 99.5);
     range.value = String(v);
   }
 

@@ -1176,108 +1176,63 @@ body::before {
   outline-offset: 2px;
 }
 
-/* ---------- Consistency pass: one accent, one complement, glass dialog ---------- */
+/* ---------- One accent colour, varied by opacity ---------- */
 
 :root,
 :root:not([data-theme="dark"]) {
-  --accent-2: #4fd1c5;
-  --on-accent-2: #05211e;
-  /* Dividers follow the accent instead of a brown surface tint. */
   --outline-variant: color-mix(in srgb, var(--primary) 34%, transparent);
 }
 
-/* Sliders: the thumb is a thin bar with a small gap before the fill, and it
-   never overhangs the rounded end of the track. */
-input[type="range"]::-webkit-slider-runnable-track {
-  background: linear-gradient(
-    to right,
-    var(--primary) calc(var(--fill, 0%) - 4px),
-    transparent calc(var(--fill, 0%) - 4px),
-    transparent calc(var(--fill, 0%) + 4px),
-    color-mix(in srgb, var(--primary) 22%, transparent) calc(var(--fill, 0%) + 4px)
-  );
+/* Rounded track, square end where the bar meets its limit. */
+input[type="range"].is-max::-webkit-slider-runnable-track {
+  border-radius: 14px 0 0 14px;
+}
+input[type="range"].is-min::-webkit-slider-runnable-track {
+  border-radius: 0 14px 14px 0;
+}
+input[type="range"].is-max::-moz-range-track {
+  border-radius: 14px 0 0 14px;
+}
+input[type="range"].is-min::-moz-range-track {
+  border-radius: 0 14px 14px 0;
 }
 
-input[type="range"]::-webkit-slider-thumb {
-  width: 4px;
-  height: 28px;
-  border-radius: 2px;
-  background: var(--on-primary-container);
-  box-shadow: none;
-}
-
-input[type="range"]::-moz-range-thumb {
-  width: 4px;
-  height: 28px;
-  border-radius: 2px;
-}
-
-/* Speaker volume: a tall pill, like the device volume panel. */
-.speaker__slider input[type="range"] {
-  height: 56px;
-}
-
-.speaker__slider input[type="range"]::-webkit-slider-runnable-track {
-  height: 56px;
-  border-radius: 28px;
-}
-
-.speaker__slider input[type="range"]::-webkit-slider-thumb {
-  height: 56px;
-  width: 6px;
-  border-radius: 3px;
-}
-
-.speaker__slider .control__value {
-  display: block;
-  margin-bottom: 6px;
-  font-size: 14px;
-}
-
-.speaker__mute {
-  width: 56px;
-  height: 56px;
-}
-
-/* Secondary controls take the complement. */
 .pill,
 .segmented__item,
 .speaker__mute,
 .status-chip,
-.hero__logo,
-.response__svg {
-  background: color-mix(in srgb, var(--accent-2) 26%, transparent);
+.hero__logo {
+  background: color-mix(in srgb, var(--primary) 22%, transparent);
 }
 
 .pill:active,
 .segmented__item[aria-pressed="true"] {
-  background: var(--accent-2);
-  color: var(--on-accent-2);
+  background: var(--primary);
+  color: var(--on-primary);
 }
 
 .pill--reset {
-  background: color-mix(in srgb, var(--accent-2) 14%, transparent);
-  border: 1px solid color-mix(in srgb, var(--accent-2) 60%, transparent);
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--primary) 55%, transparent);
 }
 
 .hero__logo {
-  background: var(--accent-2);
-  color: var(--on-accent-2);
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.response__svg {
+  background: color-mix(in srgb, var(--primary) 10%, transparent);
 }
 
 .response__line {
-  stroke: var(--accent-2);
+  stroke: var(--primary);
 }
 
 .response__fill {
-  fill: color-mix(in srgb, var(--accent-2) 22%, transparent);
+  fill: color-mix(in srgb, var(--primary) 22%, transparent);
 }
 
-.control__hint {
-  color: var(--on-surface-variant);
-}
-
-/* Swatches: the selected one gets a ring. */
 .swatch[aria-pressed="true"] {
   box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--on-surface);
 }
@@ -1300,14 +1255,9 @@ input[type="range"]::-moz-range-thumb {
 }
 
 .settings-dialog .button {
-  background: color-mix(in srgb, var(--accent-2) 30%, transparent);
+  background: color-mix(in srgb, var(--primary) 22%, transparent);
   color: var(--on-surface);
-  border: 1px solid color-mix(in srgb, var(--accent-2) 60%, transparent);
-}
-
-/* Status chip, header and dialog text stay readable on the glass. */
-.status-chip {
-  color: var(--on-surface);
+  border: 1px solid color-mix(in srgb, var(--primary) 55%, transparent);
 }
 
 .speaker__buttons {
