@@ -649,8 +649,8 @@
         <p class="control__label">Speaker test</p>
         <div class="speaker__buttons">
           <button type="button" class="pill" data-pan="-1">Left</button>
+          <button type="button" class="pill pill--reset" data-centre="1" aria-label="Centre balance">C</button>
           <button type="button" class="pill" data-pan="1">Right</button>
-          <button type="button" class="pill pill--reset" data-centre="1">Centre</button>
         </div>
         <p class="control__hint">Left and Right play a short check on one speaker, then restore your balance. Centre resets the balance to the middle.</p>
       </div>`;

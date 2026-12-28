@@ -1261,5 +1261,11 @@ input[type="range"].is-min::-moz-range-track {
 }
 
 .speaker__buttons {
-  grid-template-columns: 1fr 1fr 1fr;
+  grid-template-columns: 45% 10% 45%;
+}
+
+.speaker__buttons .pill--reset {
+  padding: 12px 0;
+  font-size: 15px;
+  font-weight: 600;
 }
