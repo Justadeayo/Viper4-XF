@@ -1269,3 +1269,53 @@ input[type="range"].is-min::-moz-range-track {
   font-size: 15px;
   font-weight: 600;
 }
+
+/* ---------- Single-accent pass 2: switches, presets, caption spacing ---------- */
+
+/* Off switch: a greyed version of the accent, not the Monet gold. */
+.switch__track {
+  background: color-mix(in srgb, var(--primary) 16%, #3c3c3c);
+  border-color: color-mix(in srgb, var(--primary) 30%, #6a6a6a);
+}
+
+.switch__track::after {
+  background: color-mix(in srgb, var(--primary) 26%, #9a9a9a);
+}
+
+/* Preset tiles: the same accent tint as the rest of the UI. */
+.preset-list li {
+  background: color-mix(in srgb, var(--primary) 18%, transparent);
+  border: 1px solid color-mix(in srgb, var(--primary) 45%, transparent);
+  border-radius: var(--radius-small);
+  padding: 10px 12px;
+  color: var(--on-surface);
+}
+
+.preset-actions .button {
+  background: color-mix(in srgb, var(--primary) 24%, transparent);
+  color: var(--on-surface);
+  border: 1px solid color-mix(in srgb, var(--primary) 50%, transparent);
+}
+
+.preset-list li .button:last-child {
+  background: transparent;
+}
+
+#presetSave {
+  background: var(--primary);
+  color: var(--on-primary);
+  border: 0;
+}
+
+.outlined-field input {
+  border-color: color-mix(in srgb, var(--primary) 55%, transparent);
+}
+
+.outlined-field__label {
+  background: transparent;
+}
+
+/* Caption under Left / Centre / Right sits clear of the buttons. */
+.speaker__test .control__hint {
+  margin-top: 14px;
+}
