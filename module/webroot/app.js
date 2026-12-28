@@ -322,6 +322,25 @@
 
   els.accentInput.addEventListener('input', () => applyAccent(els.accentInput.value));
   els.accentReset.addEventListener('click', () => applyAccent(''));
+  // Quick accent presets. Each one is a tap; the custom picker is still below.
+  const SWATCHES = [
+    ['Orange', '#ff9a5c'],
+    ['Blue', '#3d5afe'],
+    ['Green', '#22c55e'],
+    ['Purple', '#a855f7'],
+    ['Pink', '#ec4899'],
+    ['Teal', '#14b8a6'],
+  ];
+  for (const [name, hex] of SWATCHES) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'swatch';
+    b.style.setProperty('--swatch', hex);
+    b.setAttribute('aria-label', `${name} accent`);
+    b.title = name;
+    b.addEventListener('click', () => applyAccent(hex));
+    document.getElementById('swatches').append(b);
+  }
   els.settingsBtn.addEventListener('click', () => {
     if (typeof els.settingsDialog.showModal === 'function') els.settingsDialog.showModal();
     else els.settingsDialog.setAttribute('open', '');
@@ -807,7 +826,7 @@
 
   function setPower(on) {
     els.powerBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
-    els.heroTitle.textContent = 'Viper4-XF';
+    els.heroTitle.textContent = 'Sound';
     els.heroDesc.textContent = on ? 'Processing audio. Pick a preset below.' : 'Power on to process audio.';
   }
 
