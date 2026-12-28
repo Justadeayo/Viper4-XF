@@ -1440,3 +1440,54 @@ input[type="range"].is-min::-moz-range-track {
   color: var(--on-surface);
   font-weight: 500;
 }
+
+/* ---------- Speaker card and response graph: reference proportions ---------- */
+
+.speaker {
+  padding: 22px;
+}
+
+.speaker__volume .speaker__mute {
+  width: 72px;
+  height: 72px;
+}
+
+.speaker__slider,
+.speaker__slider .control__row,
+.speaker__slider input[type="range"] {
+  height: 72px;
+}
+
+.speaker__slider input[type="range"]::-webkit-slider-runnable-track {
+  height: 72px;
+  border-radius: 36px;
+}
+
+.speaker__slider input[type="range"]::-webkit-slider-thumb {
+  height: 72px;
+}
+
+.speaker__slider input[type="range"]::-moz-range-track,
+.speaker__slider input[type="range"]::-moz-range-progress {
+  height: 72px;
+  border-radius: 36px;
+}
+
+.speaker__icon {
+  left: 24px;
+  width: 26px;
+  height: 26px;
+}
+
+.speaker__buttons .pill {
+  min-height: 64px;
+  font-size: 17px;
+}
+
+.response__svg {
+  height: 220px;
+}
+
+.response__axis {
+  font-size: 13px;
+}
