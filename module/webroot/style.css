@@ -18,13 +18,13 @@
   --on-surface-variant: color-mix(in srgb, var(--surface) 22%, #b8b8b8);
   --on-surface-variant: oklch(from var(--surface) 0.78 calc(c * 1.4) h);
   --primary: color-mix(in srgb, var(--surface) 35%, #ffffff);
-  --primary: oklch(from var(--surface) 0.84 calc(c * 2.2) h);
+  --primary: #ff9a5c;
   --on-primary: color-mix(in srgb, var(--surface) 80%, #000000);
-  --on-primary: oklch(from var(--surface) 0.22 calc(c * 1.2) h);
+  --on-primary: #1e0c05;
   --primary-container: color-mix(in srgb, var(--surface) 60%, #ffffff);
-  --primary-container: oklch(from var(--surface) 0.42 calc(c * 2) h);
+  --primary-container: #8a3410;
   --on-primary-container: color-mix(in srgb, var(--surface) 10%, #ffffff);
-  --on-primary-container: oklch(from var(--surface) 0.93 calc(c * 0.8) h);
+  --on-primary-container: #ffe0cc;
   --primary-soft: var(--on-surface);
   --outline: color-mix(in srgb, var(--surface) 40%, #8a8a8a);
   --outline: oklch(from var(--surface) 0.62 calc(c * 1.6) h);
@@ -51,13 +51,13 @@
   --on-surface-variant: color-mix(in srgb, var(--surface) 30%, #444444);
   --on-surface-variant: oklch(from var(--surface) 0.42 calc(c * 1.3) h);
   --primary: color-mix(in srgb, var(--surface) 25%, #000000);
-  --primary: oklch(from var(--surface) 0.38 calc(c * 2) h);
+  --primary: #c2410c;
   --on-primary: var(--surface);
-  --on-primary: oklch(from var(--surface) 0.97 calc(c * 0.4) h);
+  --on-primary: #ffffff;
   --primary-container: color-mix(in srgb, var(--surface) 85%, #000000);
-  --primary-container: oklch(from var(--surface) 0.88 calc(c * 1.8) h);
+  --primary-container: #ffd6bf;
   --on-primary-container: color-mix(in srgb, var(--surface) 20%, #000000);
-  --on-primary-container: oklch(from var(--surface) 0.28 calc(c * 1.4) h);
+  --on-primary-container: #3a1400;
     --primary-soft: var(--on-surface);
   --outline: color-mix(in srgb, var(--surface) 50%, #777777);
   --outline: oklch(from var(--surface) 0.55 calc(c * 1.5) h);
@@ -94,21 +94,23 @@ body {
   justify-content: space-between;
   gap: 12px;
   padding: 14px 16px;
-  background: var(--surface);
-  border-bottom: 1px solid var(--outline-variant);
+  background: linear-gradient(135deg, var(--primary) 0%, color-mix(in srgb, var(--primary) 55%, #000) 100%);
+  color: var(--on-primary);
+  border-bottom: 1px solid transparent;
 }
 
 .top-app-bar__eyebrow {
   display: block;
   font-size: 12px;
-  color: var(--on-surface-variant);
+  opacity: 0.85;
+  color: var(--on-primary);
 }
 
 .top-app-bar h1 {
   margin: 0;
   font-size: 22px;
-  font-weight: 500;
-  color: var(--on-surface);
+  font-weight: 600;
+  color: var(--on-primary);
 }
 
 .status-chip {
@@ -172,8 +174,8 @@ body {
 .card {
   padding: 16px;
   border-radius: var(--radius-card);
-  background: var(--surface-container);
-  border: 1px solid var(--outline-variant);
+  background: color-mix(in srgb, var(--primary) 14%, var(--surface-container));
+  border: 1px solid color-mix(in srgb, var(--primary) 45%, transparent);
 }
 
 .card__header {
@@ -814,4 +816,13 @@ input[type="range"]::-moz-range-thumb {
   display: flex;
   justify-content: flex-end;
   margin-top: 8px;
+}
+
+/* Hero card: strongest accent tint, like the classic app's header area. */
+.hero {
+  background: color-mix(in srgb, var(--primary) 26%, var(--surface-container));
+}
+
+.hero h2 {
+  color: var(--primary);
 }
