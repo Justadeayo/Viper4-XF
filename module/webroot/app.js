@@ -547,7 +547,9 @@
       backdrop.addEventListener('click', (e) => {
         if (e.target === backdrop) closePicker();
       });
-      document.body.append(backdrop);
+      // Inside the open Settings dialog if there is one: a modal makes the rest of the page inert.
+      const host = document.querySelector('dialog[open]') || document.body;
+      host.append(backdrop);
       // The sheet grows out of the tap point.
       const sr = sheet.getBoundingClientRect();
       sheet.style.transformOrigin = `${ev.clientX - sr.left}px ${ev.clientY - sr.top}px`;
@@ -1051,20 +1053,35 @@
   document.getElementById('motionPicker').append(motionPicker.el);
   applyMotion(store.get('viper.motion') || '1');
 
-  // Tapped tiles pop out from the finger, then settle back.
-  const POP_SELECTOR = '.pill, .segmented__item, .swatch, .preset-list li, .picker-item, .power-btn, .icon-btn, .button, .speaker__test';
+  // Tapped tiles pop out from the finger and settle back, with a ripple from the touch point.
+  const POP_SELECTOR = '.pill, .segmented__item, .swatch, .preset-list li, .picker-item, .power-btn, .icon-btn, .button, .speaker__mute';
+  const motionMs = (ms) => {
+    const speed = Number(store.get('viper.motion') || '1');
+    return speed > 0 ? ms / speed : 0;
+  };
   document.addEventListener('pointerdown', (ev) => {
     const t = ev.target.closest && ev.target.closest(POP_SELECTOR);
-    if (!t || document.documentElement.classList.contains('no-motion')) return;
+    if (!t || t.disabled || Number(store.get('viper.motion') || '1') === 0) return;
     const r = t.getBoundingClientRect();
-    t.style.setProperty('--tap-x', `${ev.clientX - r.left}px`);
-    t.style.setProperty('--tap-y', `${ev.clientY - r.top}px`);
-    t.classList.remove('is-pop');
-    void t.offsetWidth;
-    t.classList.add('is-pop');
-  });
-  document.addEventListener('animationend', (ev) => {
-    if (ev.target.classList) ev.target.classList.remove('is-pop');
+    const x = ev.clientX - r.left, y = ev.clientY - r.top;
+    const pop = t.animate(
+      [{ transform: 'scale(1)' }, { transform: 'scale(1.1)', offset: 0.35 }, { transform: 'scale(1)' }],
+      { duration: motionMs(360), easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)', transformOrigin: `${x}px ${y}px` },
+    );
+    pop.onfinish = () => {};
+    const ripple = document.createElement('span');
+    ripple.className = 'ripple';
+    ripple.style.left = `${x}px`;
+    ripple.style.top = `${y}px`;
+    const cs = getComputedStyle(t);
+    if (cs.position === 'static') t.style.position = 'relative';
+    if (cs.overflow === 'visible') t.style.overflow = 'hidden';
+    t.append(ripple);
+    const fade = ripple.animate(
+      [{ transform: 'translate(-50%, -50%) scale(0)', opacity: 0.45 }, { transform: 'translate(-50%, -50%) scale(1)', opacity: 0 }],
+      { duration: motionMs(480), easing: 'ease-out' },
+    );
+    fade.onfinish = () => ripple.remove();
   });
 
   restoreAppearance();

@@ -1586,3 +1586,29 @@ input[type="range"].is-min::-moz-range-track {
 .response__svg {
   height: 170px;
 }
+
+/* ---------- Fixes: hidden volume row, caption spacing, tap ripple ---------- */
+
+/* The volume control stays in the DOM for syncing, but its border must not show. */
+.speaker > .control {
+  display: none;
+}
+
+.speaker-test .control__hint {
+  margin-top: 16px;
+}
+
+.ripple {
+  position: absolute;
+  width: 140px;
+  height: 140px;
+  border-radius: 50%;
+  background: var(--primary);
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(0);
+}
+
+/* Drop the old class-based pop, which the script now replaces. */
+.is-pop {
+  animation: none;
+}
