@@ -6,7 +6,7 @@
 :root {
   /* Material is built from --surface (the Monet surface on the device).
      Tones keep the surface hue and push its chroma, so the palette reads more vivid. */
-  --surface: #1f1009;
+  --surface: color-mix(in srgb, var(--primary) 14%, #05050d);
   --surface-container: color-mix(in srgb, var(--surface) 86%, #ffffff);
   --surface-container: oklch(from var(--surface) calc(l + 0.05) calc(c * 1.6) h);
   --surface-container-high: color-mix(in srgb, var(--surface) 78%, #ffffff);
@@ -1073,4 +1073,82 @@ input[type="range"]::-moz-range-thumb {
 .speaker__slider {
   flex: 1 1 auto;
   min-width: 0;
+}
+
+/* ---------- Accent-matched background and glass surfaces ---------- */
+
+/* Background: a soft accent glow over the surface, plus a fine grain.
+   Absolute, not fixed, so scrolling stays cheap on low-end devices. */
+body {
+  position: relative;
+  min-height: 100vh;
+  background:
+    radial-gradient(120% 55% at 50% -8%, color-mix(in srgb, var(--primary) 48%, transparent), transparent 62%),
+    radial-gradient(90% 40% at 100% 100%, color-mix(in srgb, var(--primary) 22%, transparent), transparent 70%),
+    var(--surface);
+}
+
+body::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.07;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+.content,
+.top-app-bar {
+  position: relative;
+  z-index: 1;
+}
+
+/* Glass cards: translucent accent tint, light top edge, soft shadow. */
+.card {
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.02)),
+    color-mix(in srgb, var(--primary) 16%, var(--surface));
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 10px 26px rgba(0, 0, 0, 0.28);
+}
+
+.hero {
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.02)),
+    color-mix(in srgb, var(--primary) 34%, var(--surface));
+}
+
+/* Header: glassy accent bar. */
+.top-app-bar {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0) 60%),
+    linear-gradient(135deg, var(--primary) 0%, color-mix(in srgb, var(--primary) 55%, #000) 100%);
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.18);
+}
+
+/* Controls take the accent too, not a brown outline. */
+.select,
+.picker-trigger {
+  border-color: color-mix(in srgb, var(--primary) 60%, transparent);
+  background: color-mix(in srgb, var(--primary) 18%, rgba(0, 0, 0, 0.28));
+}
+
+.switch__track {
+  border-color: color-mix(in srgb, var(--primary) 55%, transparent);
+  background: color-mix(in srgb, var(--primary) 14%, rgba(0, 0, 0, 0.3));
+}
+
+.switch input:checked + .switch__track {
+  background: var(--primary);
+  border-color: var(--primary);
+}
+
+.card__head {
+  padding-bottom: 2px;
+}
+
+/* Values read on the glass surface, so use text colour, not the accent. */
+.control__value {
+  color: var(--on-surface);
+  opacity: 0.9;
 }
