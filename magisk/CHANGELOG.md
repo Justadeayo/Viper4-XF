@@ -1,3 +1,19 @@
+## 2.3.0
+
+### Added
+
+- **Import preset**: ViPER4Android app presets (`.json`) can be imported from the Presets card. Settings that have a matching control are applied and saved as a named preset. Sections with no mapping yet (fetCompressor, multibandCompressor, ddc, equalizer, dynamicEq, convolver) are skipped and reported.
+- Speaker card with volume (0 to 200 percent), mute, and Left, Centre and Right balance buttons
+- Response graph. It is estimated from the bass, clarity and spectrum settings, not measured.
+- Collapsible cards. They fold by default, one stays open at a time, and they close after 30 seconds. This can be turned off in Settings.
+- Motion speed setting (Off, 1x, 1.5x, 2x, 3x) with tap and open/close animations
+- Accent colour picker in Settings, with the accent applied across the UI
+
+### Changed
+
+- WebUI is Material-only. The classic, iOS and Miuix themes were removed.
+- Solid tiles and background, without blur, grain or card shadows, so animations stay light on phones
+
 ## 2.2.2
 
 ### Fixed
