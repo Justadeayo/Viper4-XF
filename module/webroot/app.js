@@ -1171,11 +1171,27 @@
   const AUTO_CLOSE_MS = 10000;
   const collapsibles = [];
 
+  const noCollapse = () => document.documentElement.classList.contains('no-collapse');
+
   function setCollapsed(card, collapsed) {
-    card.classList.toggle('is-collapsed', collapsed);
     card._head.setAttribute('aria-expanded', String(!collapsed));
     clearTimeout(card._timer);
-    if (!collapsed) armAutoClose(card);
+    const body = card.querySelector(':scope > .card__collapse');
+    if (collapsed && !card.classList.contains('is-collapsed') && motionMs(160) > 0 && !noCollapse()) {
+      // Fade out first, then take the card out of layout.
+      card.classList.add('closing');
+      const done = (ev) => {
+        if (ev.target !== body || !card.classList.contains('closing')) return;
+        body.removeEventListener('animationend', done);
+        card.classList.remove('closing');
+        card.classList.add('is-collapsed');
+      };
+      body.addEventListener('animationend', done);
+      return;
+    }
+    card.classList.remove('closing');
+    card.classList.toggle('is-collapsed', collapsed);
+    if (!collapsed && !noCollapse()) armAutoClose(card);
   }
 
   function armAutoClose(card) {
@@ -1197,13 +1213,14 @@
     for (const n of rest) inner.append(n);
     card.append(collapse);
 
-    card.classList.add('card-collapsible', 'is-collapsed');
+    card.classList.add('card-collapsible');
     card._head = head;
     head.setAttribute('role', 'button');
     head.setAttribute('tabindex', '0');
     head.setAttribute('aria-expanded', 'false');
 
     const toggle = () => {
+      if (noCollapse()) return;
       if (card.classList.contains('is-collapsed')) {
         for (const other of collapsibles) if (other !== card) setCollapsed(other, true);
         setCollapsed(card, false);
@@ -1227,6 +1244,42 @@
   }
 
   for (const c of document.querySelectorAll('.card:not(.hero)')) makeCollapsible(c);
+
+  // Collapsing is an option in Settings. Off by default: every card stays open.
+  function applyCollapse(on) {
+    document.documentElement.classList.toggle('no-collapse', !on);
+    store.set('viper.collapse', on ? '1' : '0');
+    for (const card of collapsibles) {
+      clearTimeout(card._timer);
+      setCollapsed(card, on);
+    }
+  }
+  const collapseToggle = document.getElementById('collapseToggle');
+  collapseToggle.checked = store.get('viper.collapse') === '1';
+  collapseToggle.addEventListener('change', () => applyCollapse(collapseToggle.checked));
+  // Start in the saved state without animating.
+  document.documentElement.classList.toggle('no-collapse', !collapseToggle.checked);
+  for (const card of collapsibles) card.classList.toggle('is-collapsed', collapseToggle.checked);
+
+  // A slider only moves on a deliberate sideways drag. A tap, or a swipe that
+  // goes up or down, puts its value back, so scrolling can't change audio.
+  let rangeDrag = null;
+  document.addEventListener('pointerdown', (ev) => {
+    const el = ev.target.closest && ev.target.closest('input[type="range"]');
+    if (el) rangeDrag = { el, x: ev.clientX, start: el.value, moved: false };
+  }, true);
+  document.addEventListener('pointermove', (ev) => {
+    if (rangeDrag && Math.abs(ev.clientX - rangeDrag.x) > 8) rangeDrag.moved = true;
+  }, true);
+  const endRangeDrag = () => {
+    if (rangeDrag && !rangeDrag.moved) {
+      rangeDrag.el.value = rangeDrag.start;
+      rangeDrag.el.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    rangeDrag = null;
+  };
+  document.addEventListener('pointerup', endRangeDrag, true);
+  document.addEventListener('pointercancel', endRangeDrag, true);
   setDefaults();
   syncControls();
   refreshStatus().then(loadCurrent).then(refreshPresets);
