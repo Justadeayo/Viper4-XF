@@ -727,6 +727,7 @@
     const volParam = ALL_PARAMS.find((p) => p.id === VOLUME_ID);
     const wrap = controlFor(volParam);
     wrap.querySelector('.control__label').remove();
+    wrap.style.display = 'none';
     card.querySelector('.speaker__slider').append(wrap.querySelector('.control__row'));
     // The readout moves into the heading row; syncControls still updates it through wrap._value.
     card.querySelector('.speaker__value').append(wrap._value);
@@ -1239,25 +1240,67 @@
 
   const noCollapse = () => document.documentElement.classList.contains('no-collapse');
 
+  // Open and close use one motion: the body's height and opacity animate together.
   function setCollapsed(card, collapsed) {
     card._head.setAttribute('aria-expanded', String(!collapsed));
     clearTimeout(card._timer);
-    const body = card.querySelector(':scope > .card__collapse');
-    if (collapsed && !card.classList.contains('is-collapsed') && motionMs(260) > 0 && !noCollapse()) {
-      // Fade out first, then take the card out of layout.
-      card.classList.add('closing');
-      const done = (ev) => {
-        if (ev.target !== body || !card.classList.contains('closing')) return;
-        body.removeEventListener('animationend', done);
-        card.classList.remove('closing');
-        card.classList.add('is-collapsed');
-      };
-      body.addEventListener('animationend', done);
+    const body = card._body;
+    if (card._anim) {
+      card._anim.cancel();
+      card._anim = null;
+      body.style.height = '';
+      body.style.overflow = '';
+    }
+    const isCollapsed = card.classList.contains('is-collapsed');
+    const duration = motionMs(260);
+    const armIfOpen = () => { if (!collapsed && !noCollapse()) armAutoClose(card); };
+    if (collapsed === isCollapsed) { armIfOpen(); return; }
+
+    if (noCollapse() || duration === 0) {
+      body.style.display = '';
+      card.classList.toggle('is-collapsed', collapsed);
+      armIfOpen();
       return;
     }
-    card.classList.remove('closing');
-    card.classList.toggle('is-collapsed', collapsed);
-    if (!collapsed && !noCollapse()) armAutoClose(card);
+
+    const easing = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
+    if (collapsed) {
+      const from = body.offsetHeight;
+      body.style.overflow = 'hidden';
+      card._anim = body.animate(
+        [
+          { height: `${from}px`, opacity: 1, transform: 'translateY(0)' },
+          { height: '0px', opacity: 0, transform: 'translateY(-8px)' },
+        ],
+        { duration, easing },
+      );
+      card._anim.onfinish = () => {
+        card._anim = null;
+        body.style.height = '';
+        body.style.overflow = '';
+        body.style.display = 'none';
+        card.classList.add('is-collapsed');
+      };
+    } else {
+      card.classList.remove('is-collapsed');
+      body.style.display = 'block';
+      body.style.overflow = 'hidden';
+      const to = body.firstElementChild.offsetHeight;
+      card._anim = body.animate(
+        [
+          { height: '0px', opacity: 0, transform: 'translateY(-8px)' },
+          { height: `${to}px`, opacity: 1, transform: 'translateY(0)' },
+        ],
+        { duration, easing },
+      );
+      card._anim.onfinish = () => {
+        card._anim = null;
+        body.style.height = '';
+        body.style.overflow = '';
+        body.style.display = '';
+        armIfOpen();
+      };
+    }
   }
 
   function armAutoClose(card) {
@@ -1278,6 +1321,7 @@
     for (let n = head.nextSibling; n; n = n.nextSibling) rest.push(n);
     for (const n of rest) inner.append(n);
     card.append(collapse);
+    card._body = collapse;
 
     card.classList.add('card-collapsible');
     card._head = head;

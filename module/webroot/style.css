@@ -1774,3 +1774,11 @@ input[type="range"] {
 .card-collapsible:not(.is-collapsed) {
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.26);
 }
+
+/* ---------- One motion for open and close (JS drives height and opacity) ---------- */
+.card-collapsible > .card__collapse {
+  animation: none;
+}
+.card-collapsible.closing > .card__collapse {
+  animation: none;
+}
