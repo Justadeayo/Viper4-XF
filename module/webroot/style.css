@@ -1633,3 +1633,43 @@ input[type="range"].is-min::-moz-range-track {
   margin: 0;
   transform-origin: center;
 }
+
+/* Animation speed buttons sit side by side in Settings. */
+.motion-row {
+  margin-top: 12px;
+}
+
+/* ---------- Collapsible cards ---------- */
+
+.card-collapsible > .card__head,
+.card-collapsible > .card__header {
+  cursor: pointer;
+}
+
+.card-collapsible > .card__head:focus-visible,
+.card-collapsible > .card__header:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 4px;
+  border-radius: 8px;
+}
+
+/* Height animates by grid rows, so the card grows and shrinks smoothly. */
+.card__collapse {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows calc(280ms * var(--motion)) cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.card-collapsible.is-collapsed > .card__collapse {
+  grid-template-rows: 0fr;
+}
+
+.card__inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.card-collapsible.is-collapsed > .card__collapse > .card__inner {
+  visibility: hidden;
+  transition: visibility 0s linear calc(280ms * var(--motion));
+}

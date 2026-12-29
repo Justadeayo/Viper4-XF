@@ -1098,9 +1098,30 @@
     document.documentElement.classList.toggle('no-motion', speed === 0);
     store.set('viper.motion', String(v));
   }
-  const motionPicker = makePicker(MOTION_OPTIONS, store.get('viper.motion') || '1', (v) => applyMotion(v));
-  document.getElementById('motionPicker').append(motionPicker.el);
+  // One button per speed, side by side, like the colour swatches.
+  const motionRow = document.getElementById('motionPicker');
+  motionRow.className = 'segmented motion-row';
+  motionRow.setAttribute('role', 'group');
+  motionRow.setAttribute('aria-label', 'Animation speed');
+  const paintMotion = (v) => {
+    for (const b of motionRow.querySelectorAll('button')) {
+      b.setAttribute('aria-pressed', String(b.dataset.value === String(v)));
+    }
+  };
+  for (const [value, label] of MOTION_OPTIONS) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'segmented__item';
+    b.dataset.value = value;
+    b.textContent = label;
+    b.addEventListener('click', () => {
+      applyMotion(value);
+      paintMotion(value);
+    });
+    motionRow.append(b);
+  }
   applyMotion(store.get('viper.motion') || '1');
+  paintMotion(store.get('viper.motion') || '1');
 
   // Tapped tiles pop out from the finger and settle back, with a ripple from the touch point.
   const POP_SELECTOR = '.pill, .segmented__item, .swatch, .preset-list li, .picker-item, .power-btn, .icon-btn, .button, .speaker__mute';
@@ -1131,6 +1152,69 @@
 
   restoreAppearance();
   renderSections();
+
+  // ---------- Collapsible cards ----------
+  // Every card except the top one. All start collapsed. Opening one closes the others,
+  // and an open card closes itself after 10 seconds with no touch inside it.
+  const AUTO_CLOSE_MS = 10000;
+  const collapsibles = [];
+
+  function setCollapsed(card, collapsed) {
+    card.classList.toggle('is-collapsed', collapsed);
+    card._head.setAttribute('aria-expanded', String(!collapsed));
+    clearTimeout(card._timer);
+    if (!collapsed) armAutoClose(card);
+  }
+
+  function armAutoClose(card) {
+    clearTimeout(card._timer);
+    card._timer = setTimeout(() => setCollapsed(card, true), AUTO_CLOSE_MS);
+  }
+
+  function makeCollapsible(card) {
+    const head = card.querySelector(':scope > .card__head, :scope > .card__header');
+    if (!head) return;
+    // Wrap everything after the header so it can animate its height.
+    const collapse = document.createElement('div');
+    collapse.className = 'card__collapse';
+    const inner = document.createElement('div');
+    inner.className = 'card__inner';
+    collapse.append(inner);
+    const rest = [];
+    for (let n = head.nextSibling; n; n = n.nextSibling) rest.push(n);
+    for (const n of rest) inner.append(n);
+    card.append(collapse);
+
+    card.classList.add('card-collapsible', 'is-collapsed');
+    card._head = head;
+    head.setAttribute('role', 'button');
+    head.setAttribute('tabindex', '0');
+    head.setAttribute('aria-expanded', 'false');
+
+    const toggle = () => {
+      if (card.classList.contains('is-collapsed')) {
+        for (const other of collapsibles) if (other !== card) setCollapsed(other, true);
+        setCollapsed(card, false);
+      } else {
+        setCollapsed(card, true);
+      }
+    };
+    head.addEventListener('click', (ev) => {
+      // Switches, dropdowns and inputs in the header do their own job.
+      if (ev.target.closest('.switch, input, select, .select, .picker-trigger')) return;
+      toggle();
+    });
+    head.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); toggle(); }
+    });
+    // Any touch or slider change inside an open card restarts its 10 seconds.
+    card.addEventListener('pointerdown', () => { if (!card.classList.contains('is-collapsed')) armAutoClose(card); });
+    card.addEventListener('input', () => { if (!card.classList.contains('is-collapsed')) armAutoClose(card); });
+    card.addEventListener('change', () => { if (!card.classList.contains('is-collapsed')) armAutoClose(card); });
+    collapsibles.push(card);
+  }
+
+  for (const c of document.querySelectorAll('.card:not(.hero)')) makeCollapsible(c);
   setDefaults();
   syncControls();
   refreshStatus().then(loadCurrent).then(refreshPresets);
