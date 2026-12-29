@@ -248,6 +248,8 @@
     presetName: document.getElementById('presetName'),
     presetList: document.getElementById('presetList'),
     presetSave: document.getElementById('presetSave'),
+    presetImport: document.getElementById('presetImport'),
+    presetFile: document.getElementById('presetFile'),
     resetAll: document.getElementById('resetAll'),
     footerInfo: document.getElementById('footerInfo'),
     toast: document.getElementById('toast'),
@@ -1030,6 +1032,47 @@
     }
   }
 
+  // ViPER4Android app preset (schemaVersion 2.x JSON) to module parameter IDs.
+  // Only settings the module already controls are listed. Values are copied as-is.
+  const APP_PRESET_MAP = [
+    ['masterLimiter.threshold', '0x10110'], ['masterLimiter.outputVolume', '0x10111'], ['masterLimiter.channelPan', '0x10112'],
+    ['playbackGainControl.enable', '0x10120'], ['playbackGainControl.strength', '0x10121'], ['playbackGainControl.maxGain', '0x10122'], ['playbackGainControl.outputThreshold', '0x10123'],
+    ['lufs.enable', '0x10130'], ['lufs.target', '0x10131'], ['lufs.maxGain', '0x10132'], ['lufs.speed', '0x10133'],
+    ['bass.enable', '0x10160'], ['bass.mode', '0x10161'], ['bass.frequency', '0x10162'], ['bass.gain', '0x10163'], ['bass.antiPop', '0x10164'],
+    ['bassMono.enable', '0x10170'], ['bassMono.mode', '0x10171'], ['bassMono.frequency', '0x10172'], ['bassMono.gain', '0x10173'], ['bassMono.antiPop', '0x10174'],
+    ['psychoacousticBass.enable', '0x10180'], ['psychoacousticBass.cutoff', '0x10181'], ['psychoacousticBass.intensity', '0x10182'], ['psychoacousticBass.harmonicOrder', '0x10183'], ['psychoacousticBass.originalLevel', '0x10184'],
+    ['spectrumExtension.enable', '0x10190'], ['spectrumExtension.strength', '0x10191'], ['spectrumExtension.exciter', '0x10192'],
+    ['fieldSurround.enable', '0x101D0'], ['fieldSurround.widening', '0x101D1'], ['fieldSurround.midImage', '0x101D2'], ['fieldSurround.depth', '0x101D3'],
+    ['diffSurround.enable', '0x101E0'], ['diffSurround.delay', '0x101E1'], ['diffSurround.reverse', '0x101E2'], ['diffSurround.wetDryMix', '0x101E3'], ['diffSurround.lpCutoff', '0x101E4'],
+    ['stereoImager.enable', '0x101F0'], ['stereoImager.lowWidth', '0x101F1'], ['stereoImager.midWidth', '0x101F2'], ['stereoImager.highWidth', '0x101F3'], ['stereoImager.lowCrossover', '0x101F4'], ['stereoImager.highCrossover', '0x101F5'],
+    ['headphoneSurround.enable', '0x10200'], ['headphoneSurround.quality', '0x10201'],
+    ['reverb.enable', '0x10210'], ['reverb.roomSize', '0x10211'], ['reverb.width', '0x10212'], ['reverb.damp', '0x10213'], ['reverb.wet', '0x10214'], ['reverb.dry', '0x10215'],
+    ['dynamicSystem.enable', '0x10220'], ['dynamicSystem.xLow', '0x10221'], ['dynamicSystem.xHigh', '0x10222'], ['dynamicSystem.yLow', '0x10223'], ['dynamicSystem.yHigh', '0x10224'], ['dynamicSystem.sideGainLow', '0x10225'], ['dynamicSystem.sideGainHigh', '0x10226'], ['dynamicSystem.strength', '0x10227'],
+    ['cure.enable', '0x10240'],
+    ['clarity.enable', '0x10230'], ['clarity.mode', '0x10231'], ['clarity.gain', '0x10232'],
+    ['tubeSimulator.enable', '0x10250'], ['tubeSimulator.model', '0x10251'], ['tubeSimulator.drive', '0x10252'], ['tubeSimulator.mix', '0x10253'],
+    ['analogX.enable', '0x10260'], ['analogX.mode', '0x10261'],
+    ['speakerCorrection.enable', '0x10270'],
+  ];
+
+  // Returns the settings applied, and the app sections the module has no control for.
+  function importAppPreset(json, params, setValue) {
+    const get = (obj, path) => path.split('.').reduce((o, k) => (o == null ? undefined : o[k]), obj);
+    const byId = new Map(params.map((p) => [p.id, p]));
+    let applied = 0;
+    const mappedSections = new Set();
+    for (const [path, id] of APP_PRESET_MAP) {
+      const v = get(json, path);
+      const p = byId.get(id);
+      if (v === undefined || !p) continue;
+      mappedSections.add(path.split('.')[0]);
+      setValue(id, p.type === 'b' ? Boolean(v) : p.type === 'i' ? Math.round(Number(v)) : Number(v));
+      applied++;
+    }
+    const skipped = Object.keys(json).filter((k) => k !== 'schemaVersion' && !mappedSections.has(k));
+    return { applied, skipped };
+  }
+
   async function savePreset() {
     const name = els.presetName.value.trim();
     if (!/^[A-Za-z0-9_-]{1,32}$/.test(name)) {
@@ -1083,6 +1126,29 @@
   // ---------- Boot ----------
 
   els.presetSave.addEventListener('click', savePreset);
+
+  // Import a preset JSON saved from the ViPER4Android app.
+  els.presetImport.addEventListener('click', () => els.presetFile.click());
+  els.presetFile.addEventListener('change', async () => {
+    const file = els.presetFile.files[0];
+    if (!file) return;
+    try {
+      const json = JSON.parse(await file.text());
+      const { applied, skipped } = importAppPreset(json, ALL_PARAMS, (id, v) => {
+        state.set(id, v);
+      });
+      syncControls();
+      await writeAll();
+      const name = file.name.replace(/\.json$/i, '').replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 32) || 'imported';
+      await runCtl(['preset', 'save', name]);
+      refreshPresets();
+      toast(`Imported “${name}”: ${applied} settings. Not in this module: ${skipped.join(', ') || 'none'}`);
+    } catch (err) {
+      toast(err.message || 'Import failed', true);
+    } finally {
+      els.presetFile.value = '';
+    }
+  });
   els.presetName.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') savePreset();
   });

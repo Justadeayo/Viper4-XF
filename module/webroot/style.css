@@ -1750,3 +1750,7 @@ input[type="range"] {
 .card-collapsible:not(.is-collapsed) > .card__header h2 {
   color: var(--primary);
 }
+
+.preset-import {
+  margin: 12px 0 4px;
+}
