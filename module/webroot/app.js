@@ -1234,7 +1234,7 @@
   // ---------- Collapsible cards ----------
   // Every card except the top one. All start collapsed. Opening one closes the others,
   // and an open card closes itself after 10 seconds with no touch inside it.
-  const AUTO_CLOSE_MS = 10000;
+  const AUTO_CLOSE_MS = 30000;
   const collapsibles = [];
 
   const noCollapse = () => document.documentElement.classList.contains('no-collapse');

@@ -1754,3 +1754,23 @@ input[type="range"] {
 .preset-import {
   margin: 12px 0 4px;
 }
+
+/* ---------- Solid tiles: no blur, no translucent gradients ---------- */
+/* Blur stays on Settings and the dropdown only. Tiles are one solid accent tint. */
+
+.card,
+.hero {
+  background: color-mix(in srgb, var(--primary) 16%, var(--surface));
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: 1px solid color-mix(in srgb, var(--primary) 32%, transparent);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
+}
+
+.hero {
+  background: color-mix(in srgb, var(--primary) 30%, var(--surface));
+}
+
+.card-collapsible:not(.is-collapsed) {
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.26);
+}
