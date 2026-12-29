@@ -1782,3 +1782,21 @@ input[type="range"] {
 .card-collapsible.closing > .card__collapse {
   animation: none;
 }
+
+/* ---------- Lighter paint: solid background, no grain, no large shadows ---------- */
+/* The page background and the cards repaint on every frame of an animation.
+   A solid surface and borders-only cards keep that repainting cheap. */
+
+body {
+  background: var(--surface);
+}
+
+body::before {
+  display: none;
+}
+
+.card,
+.hero,
+.card-collapsible:not(.is-collapsed) {
+  box-shadow: none;
+}
