@@ -1719,26 +1719,25 @@ input[type="range"] {
   touch-action: pan-y;
 }
 
-/* Open: a softer fade and slide with a gentle settle. */
-@keyframes card-in {
-  from { opacity: 0; transform: translateY(8px) scale(0.985); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+/* Run down on open, run up on close. Clip and transform only, so the
+   compositor does the work; the page below moves once at each end. */
+@keyframes sweep-down {
+  from { clip-path: inset(0 0 100% 0); transform: translateY(-8px); opacity: 0.3; }
+  to { clip-path: inset(0 0 0 0); transform: translateY(0); opacity: 1; }
+}
+
+@keyframes sweep-up {
+  from { clip-path: inset(0 0 0 0); transform: translateY(0); opacity: 1; }
+  to { clip-path: inset(0 0 100% 0); transform: translateY(-8px); opacity: 0.3; }
 }
 
 .card-collapsible:not(.is-collapsed) > .card__collapse {
-  animation: card-in calc(260ms * var(--motion)) cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-/* Closing: fade out, then the card leaves layout. */
-@keyframes card-out {
-  from { opacity: 1; transform: translateY(0); }
-  to { opacity: 0; transform: translateY(-4px); }
+  animation: sweep-down calc(340ms * var(--motion)) cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .card-collapsible.closing > .card__collapse {
-  animation: card-out calc(160ms * var(--motion)) ease-in forwards;
+  animation: sweep-up calc(260ms * var(--motion)) cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
-
 /* Open cards glow with the accent. */
 .card-collapsible:not(.is-collapsed) {
   box-shadow:

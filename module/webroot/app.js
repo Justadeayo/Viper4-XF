@@ -1177,7 +1177,7 @@
     card._head.setAttribute('aria-expanded', String(!collapsed));
     clearTimeout(card._timer);
     const body = card.querySelector(':scope > .card__collapse');
-    if (collapsed && !card.classList.contains('is-collapsed') && motionMs(160) > 0 && !noCollapse()) {
+    if (collapsed && !card.classList.contains('is-collapsed') && motionMs(260) > 0 && !noCollapse()) {
       // Fade out first, then take the card out of layout.
       card.classList.add('closing');
       const done = (ev) => {
@@ -1255,7 +1255,8 @@
     }
   }
   const collapseToggle = document.getElementById('collapseToggle');
-  collapseToggle.checked = store.get('viper.collapse') === '1';
+  // Folding is the default. Only an explicit '0' turns it off.
+  collapseToggle.checked = store.get('viper.collapse') !== '0';
   collapseToggle.addEventListener('change', () => applyCollapse(collapseToggle.checked));
   // Start in the saved state without animating.
   document.documentElement.classList.toggle('no-collapse', !collapseToggle.checked);
