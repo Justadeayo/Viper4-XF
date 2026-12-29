@@ -1800,3 +1800,10 @@ body::before {
 .card-collapsible:not(.is-collapsed) {
   box-shadow: none;
 }
+
+/* Import preset sits under the saved list, tinted with the accent. */
+.preset-import .button {
+  background: color-mix(in srgb, var(--primary) 22%, transparent);
+  color: var(--on-surface);
+  border: 1px solid color-mix(in srgb, var(--primary) 50%, transparent);
+}
