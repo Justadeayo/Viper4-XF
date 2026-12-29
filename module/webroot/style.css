@@ -1673,3 +1673,30 @@ input[type="range"].is-min::-moz-range-track {
   visibility: hidden;
   transition: visibility 0s linear calc(280ms * var(--motion));
 }
+
+/* ---------- Low-end friendly collapse: no height animation ---------- */
+/* Animating card height re-lays out the page every frame, which stutters on weak phones.
+   Instead, a collapsed card is removed from layout, and an opened one fades and slides in
+   with opacity and transform only. */
+
+.card__collapse {
+  display: block;
+}
+
+.card-collapsible.is-collapsed > .card__collapse {
+  display: none;
+}
+
+.card-collapsible.is-collapsed > .card__collapse > .card__inner {
+  visibility: visible;
+  transition: none;
+}
+
+.card-collapsible:not(.is-collapsed) > .card__collapse {
+  animation: card-in calc(200ms * var(--motion)) cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes card-in {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}

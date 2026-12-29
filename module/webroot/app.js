@@ -1123,6 +1123,18 @@
   applyMotion(store.get('viper.motion') || '1');
   paintMotion(store.get('viper.motion') || '1');
 
+  // Scrolling anywhere outside an open dropdown closes it straight away.
+  const insidePicker = (target) => !!(target && target.closest && target.closest('.picker-sheet'));
+  window.addEventListener('scroll', (ev) => {
+    if (openPicker && !insidePicker(ev.target)) closePicker();
+  }, { capture: true, passive: true });
+  document.addEventListener('wheel', (ev) => {
+    if (openPicker && !insidePicker(ev.target)) closePicker();
+  }, { passive: true });
+  document.addEventListener('touchmove', (ev) => {
+    if (openPicker && !insidePicker(ev.target)) closePicker();
+  }, { passive: true });
+
   // Tapped tiles pop out from the finger and settle back, with a ripple from the touch point.
   const POP_SELECTOR = '.pill, .segmented__item, .swatch, .preset-list li, .picker-item, .power-btn, .icon-btn, .button, .speaker__mute';
   document.addEventListener('pointerdown', (ev) => {
