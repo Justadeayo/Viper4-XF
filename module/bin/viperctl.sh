@@ -19,6 +19,7 @@
 STATE_DIR=/data/adb/viper_re
 CURRENT="$STATE_DIR/current.conf"
 PRESET_DIR="$STATE_DIR/presets"
+EXPORT_DIR=/sdcard/Download/Viper4-XF
 LIVE_DIR=/data/local/tmp/viper_re
 LIVE="$LIVE_DIR/params.conf"
 POWER_FILE="$STATE_DIR/power"
@@ -173,6 +174,26 @@ cmd_preset() {
       ;;
     delete)
       rm -f "$PRESET_DIR/$name.conf"
+      ;;
+    export)
+      # Copies the preset to a folder the user can reach from a file manager.
+      mkdir -p "$EXPORT_DIR" || die "cannot create $EXPORT_DIR"
+      [ -f "$PRESET_DIR/$name.conf" ] || die "no such preset: $name"
+      cp -f "$PRESET_DIR/$name.conf" "$EXPORT_DIR/$name.conf" || die "cannot export preset"
+      chmod 0644 "$EXPORT_DIR/$name.conf"
+      echo "$EXPORT_DIR/$name.conf"
+      ;;
+    import)
+      # blob is the preset text as "<param> <type> <value>;..." (same as setmany).
+      # Every entry is checked before the preset is saved. Nothing is published.
+      blob=$3
+      entries="$PRESET_DIR/.import.tmp"
+      echo "$blob" | tr ';' '\n' | grep -v '^[[:space:]]*$' > "$entries" || die "empty preset"
+      [ -s "$entries" ] || die "empty preset"
+      while read -r p t v; do
+        validate_entry "$p" "$t" "$v"
+      done < "$entries"
+      mv -f "$entries" "$PRESET_DIR/$name.conf" || die "cannot save preset"
       ;;
     *)
       die "unknown preset action: $action"

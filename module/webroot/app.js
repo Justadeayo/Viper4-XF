@@ -988,7 +988,12 @@
     del.textContent = 'Delete';
     del.addEventListener('click', () => deletePreset(name));
 
-    actions.append(load, del);
+    const exp = document.createElement('button');
+    exp.className = 'button button--small';
+    exp.textContent = 'Export';
+    exp.addEventListener('click', () => exportPreset(name));
+
+    actions.append(load, exp, del);
     li.append(label, actions);
     return li;
   }
@@ -1101,6 +1106,29 @@
     }
   }
 
+  async function exportPreset(name) {
+    try {
+      const path = await runCtl(['preset', 'export', name]);
+      toast(`Exported to ${path.trim()}`);
+    } catch (err) {
+      toast(err.message, true);
+    }
+  }
+
+  // Reads a module .conf file ("<param> <type> <value>" per line) and saves it as a preset.
+  async function importConfPreset(file) {
+    const name = file.name.replace(/\.conf$/i, '').replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 32) || 'imported';
+    const entries = (await file.text())
+      .split('\n')
+      .map((l) => l.trim().split(/\s+/))
+      .filter((p) => p.length === 3)
+      .map((p) => p.join(' '));
+    if (!entries.length) throw new Error('No settings found in that file');
+    await runCtl(['preset', 'import', name, entries.join(';')]);
+    refreshPresets();
+    toast(`Imported “${name}”`);
+  }
+
   async function deletePreset(name) {
     try {
       await runCtl(['preset', 'delete', name]);
@@ -1134,6 +1162,10 @@
     const file = els.presetFile.files[0];
     if (!file) return;
     try {
+      if (/\.conf$/i.test(file.name)) {
+        await importConfPreset(file);
+        return;
+      }
       const json = JSON.parse(await file.text());
       const { applied, skipped } = importAppPreset(json, ALL_PARAMS, (id, v) => {
         state.set(id, v);
