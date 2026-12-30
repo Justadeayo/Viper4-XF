@@ -15,6 +15,7 @@
 #MAXAPI=25
 DYNLIB=true
 #DEBUG=true
+MODULE_HOT_INSTALL_REQUEST=true
 
 ##########################################################################################
 # Replace list
