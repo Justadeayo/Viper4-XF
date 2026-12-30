@@ -1,3 +1,10 @@
+## 2.3.1
+
+### Added
+
+- Presets can be exported. Export copies a saved preset to `/sdcard/Download/Viper4-XF/<name>.conf`.
+- Presets saved as `.conf` files can be imported with the Import preset button. Every line is checked before the preset is saved.
+
 ## 2.3.0
 
 ### Added
