@@ -160,6 +160,18 @@ cmd_preset() {
       done
       return 0
       ;;
+    active)
+      # Prints the saved preset whose lines match the live config exactly. Prints nothing if none match.
+      cur=$(sort "$CURRENT" | grep -v '^[[:space:]]*$')
+      for f in "$PRESET_DIR"/*.conf; do
+        [ -f "$f" ] || continue
+        if [ "$cur" = "$(sort "$f" | grep -v '^[[:space:]]*$')" ]; then
+          basename "$f" .conf
+          return 0
+        fi
+      done
+      return 0
+      ;;
   esac
 
   valid_name "$name" || die "bad preset name: $name"

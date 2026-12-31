@@ -259,7 +259,7 @@
     settingsDialog: document.getElementById('settingsDialog'),
     heroTitle: document.getElementById('heroTitle'),
     heroDesc: document.getElementById('heroDesc'),
-    presetSegments: document.getElementById('presetSegments'),
+    activePreset: document.getElementById('activePreset'),
   };
 
   // ---------- Appearance ----------
@@ -864,6 +864,7 @@
       toast(err.message, true);
     } finally {
       flushing = false;
+      if (hasKsu()) refreshActive();
     }
   }
 
@@ -978,10 +979,14 @@
     const actions = document.createElement('div');
     actions.className = 'preset-actions';
 
-    const load = document.createElement('button');
-    load.className = 'button button--small button--filled';
-    load.textContent = 'Load';
-    load.addEventListener('click', () => loadPreset(name));
+    const radio = document.createElement('input');
+    radio.type = 'radio';
+    radio.name = 'activePreset';
+    radio.value = name;
+    radio.className = 'preset-radio';
+    radio.setAttribute('aria-label', `Use ${name}`);
+    radio.checked = name === activePresetName;
+    radio.addEventListener('change', () => { if (radio.checked) loadPreset(name); });
 
     const del = document.createElement('button');
     del.className = 'button button--small button--outlined-danger';
@@ -993,29 +998,34 @@
     exp.textContent = 'Export';
     exp.addEventListener('click', () => exportPreset(name));
 
-    actions.append(load, exp, del);
-    li.append(label, actions);
+    actions.append(exp, del);
+    li.append(radio, label, actions);
     return li;
   }
 
-  // The top card's segmented row mirrors the saved presets.
-  function renderSegments(names) {
-    els.presetSegments.innerHTML = '';
-    els.presetSegments.hidden = names.length === 0;
-    for (const name of names) {
-      const seg = document.createElement('button');
-      seg.type = 'button';
-      seg.className = 'segmented__item';
-      seg.textContent = name;
-      seg.addEventListener('click', () => loadPreset(name));
-      els.presetSegments.append(seg);
+  // Shows the active preset in the top card and ticks its radio. Null means the live config is custom.
+  let activePresetName = '';
+  function setActive(name) {
+    activePresetName = name || '';
+    els.activePreset.textContent = activePresetName ? `Active: ${activePresetName}` : 'Active: Custom (unsaved)';
+    for (const r of els.presetList.querySelectorAll('input[type="radio"]')) {
+      r.checked = r.value === activePresetName;
+    }
+  }
+
+  async function refreshActive() {
+    if (!hasKsu()) return;
+    try {
+      setActive((await runCtl(['preset', 'active'])).trim());
+    } catch (err) {
+      // Leave the last known state; the status line already reports module errors.
     }
   }
 
   async function refreshPresets() {
     els.presetList.innerHTML = '';
     if (!hasKsu()) {
-      renderSegments([]);
+      setActive('');
       const empty = document.createElement('li');
       empty.className = 'preset-empty';
       empty.textContent = 'Presets appear here when the module is active.';
@@ -1024,7 +1034,7 @@
     }
     try {
       const names = (await runCtl(['preset', 'list'])).split('\n').map((s) => s.trim()).filter(Boolean);
-      renderSegments(names);
+      await refreshActive();
       if (!names.length) {
         const empty = document.createElement('li');
         empty.className = 'preset-empty';
@@ -1100,6 +1110,7 @@
     try {
       await runCtl(['preset', 'load', name]);
       await loadCurrent();
+      await refreshActive();
       toast(`Loaded “${name}”`);
     } catch (err) {
       toast(err.message, true);
@@ -1222,17 +1233,22 @@
   applyMotion(store.get('viper.motion') || '1');
   paintMotion(store.get('viper.motion') || '1');
 
-  // Scrolling anywhere outside an open dropdown closes it straight away.
+  // Touching or wheeling outside an open dropdown closes it first.
   const insidePicker = (target) => !!(target && target.closest && target.closest('.picker-sheet'));
-  window.addEventListener('scroll', (ev) => {
-    if (openPicker && !insidePicker(ev.target)) closePicker();
-  }, { capture: true, passive: true });
+  // The first touch or wheel outside an open dropdown only closes it, with its
+  // normal animation. The page starts scrolling on the next gesture.
+  document.addEventListener('touchstart', (ev) => {
+    if (openPicker && !insidePicker(ev.target)) {
+      ev.preventDefault();
+      closePicker();
+    }
+  }, { passive: false });
   document.addEventListener('wheel', (ev) => {
-    if (openPicker && !insidePicker(ev.target)) closePicker();
-  }, { passive: true });
-  document.addEventListener('touchmove', (ev) => {
-    if (openPicker && !insidePicker(ev.target)) closePicker();
-  }, { passive: true });
+    if (openPicker && !insidePicker(ev.target)) {
+      ev.preventDefault();
+      closePicker();
+    }
+  }, { passive: false });
 
   // Tapped tiles pop out from the finger and settle back, with a ripple from the touch point.
   const POP_SELECTOR = '.pill, .segmented__item, .swatch, .preset-list li, .picker-item, .power-btn, .icon-btn, .button, .speaker__mute';

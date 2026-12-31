@@ -31,7 +31,7 @@
       Open this page from the KernelSU manager to apply changes. In a browser it runs in preview mode.
     </div>
 
-    <!-- Top card: driver power and the saved presets as a segmented row. -->
+    <!-- Top card: driver power and the active preset name. -->
     <section class="card hero" aria-labelledby="heroTitle">
       <div class="hero__top">
         <span class="hero__logo" aria-hidden="true">
@@ -45,7 +45,7 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9" /><path d="M6.3 6.3a8 8 0 1 0 11.4 0" /></svg>
         </button>
       </div>
-      <div class="segmented" id="presetSegments" role="group" aria-label="Load a preset"></div>
+      <p class="card__desc active-preset" id="activePreset">Active: Custom (unsaved)</p>
     </section>
 
     <div id="sections" class="sections"></div>

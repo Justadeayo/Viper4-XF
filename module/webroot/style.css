@@ -1807,3 +1807,15 @@ body::before {
   color: var(--on-surface);
   border: 1px solid color-mix(in srgb, var(--primary) 50%, transparent);
 }
+
+/* Active preset: radio in the saved list, and the name in the top card. */
+.preset-radio {
+  accent-color: var(--primary);
+  width: 20px;
+  height: 20px;
+  margin: 0 12px 0 0;
+  flex: 0 0 auto;
+}
+.active-preset {
+  margin-top: 8px;
+}
